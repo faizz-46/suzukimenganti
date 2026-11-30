@@ -43,10 +43,11 @@ describe('seed-lib conversion', () => {
     expect(seed.rows.models.find((m: any) => m.slug === 'new-carry').category_id).toBe(2);
     expect(seed.rows.prices ?? []).toHaveLength(0);
   });
-  it('deduplicates media by source file with img/<id>/<width>.webp keys', () => {
+  it('deduplicates media by source file with img/<id>/ prefix keys', () => {
     const keys = seed.rows.media.map((m: any) => m.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(seed.rows.media[0].key).toMatch(/^img\/1\/\d+\.webp$/);
+    expect(seed.rows.media[0].key).toMatch(/^img\/1\/$/);
+    expect(seed.mediaFiles[0].key).toMatch(/^img\/1\/\d+\.webp$/);
     expect(seed.mediaFiles.length).toBe(seed.rows.media.length);
   });
   it('converts markdown to ProseMirror JSON', () => {

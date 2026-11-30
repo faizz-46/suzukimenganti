@@ -140,7 +140,7 @@ export function buildSeed(input) {
     const id = mediaBySrc.size + 1;
     const width = img.width ?? null;
     const row = {
-      id, key: `img/${id}/${width}.webp`, kind: 'image', alt: img.alt ?? '', width, height: img.height ?? null,
+      id, key: `img/${id}/`, kind: 'image', alt: img.alt ?? '', width, height: img.height ?? null,
       widths: width ? [width] : [], rights: 'reference', bytes: bytes[img.src] ?? 0,
     };
     mediaBySrc.set(img.src, { src: img.src, row });
@@ -258,6 +258,6 @@ export function buildSeed(input) {
     ...CLEAR_TABLES.map((t) => `DELETE FROM ${t}`),
     ...INSERT_ORDER.flatMap((t) => (rows[t] ?? []).map((r) => insert(t, r))),
   ];
-  const mediaFiles = [...mediaBySrc.values()].map((m) => ({ src: m.src, key: m.row.key }));
+  const mediaFiles = [...mediaBySrc.values()].map((m) => ({ src: m.src, key: `${m.row.key}${m.row.width}.webp` }));
   return { rows, statements, sql: statements.join(';\n') + ';\n', mediaFiles };
 }
