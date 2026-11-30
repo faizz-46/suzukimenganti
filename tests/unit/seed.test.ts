@@ -1,27 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain ESM script without types
-import { buildSeed, markdownToDoc } from '../../scripts/seed-lib.mjs';
-import fronx from '../../src/content/vehicles/fronx.json';
-import newCarry from '../../src/content/vehicles/new-carry.json';
-import xl7 from '../../src/content/vehicles/xl7-hybrid.json';
-import cekHarga from '../../src/content/articles/cek-harga-otr.json';
-import kredit from '../../src/content/articles/membandingkan-kredit.json';
-import testDrive from '../../src/content/articles/persiapan-test-drive.json';
-import promo from '../../src/content/promotions/contoh-kampanye.json';
-import template from '../../src/content/prices/template-otr.json';
-import homepage from '../../src/content/settings/homepage.json';
-import seo from '../../src/content/settings/seo.json';
-import profile from '../../src/content/settings/profile.json';
-import site from '../../src/content/business/site.json';
-
-const seed = buildSeed({
-  vehicles: { fronx, 'new-carry': newCarry, 'xl7-hybrid': xl7 },
-  articles: { 'cek-harga-otr': cekHarga, 'membandingkan-kredit': kredit, 'persiapan-test-drive': testDrive },
-  promotions: { 'contoh-kampanye': promo },
-  prices: [template],
-  settings: { homepage, seo, profile, site },
-});
+import { markdownToDoc } from '../../scripts/seed-lib.mjs';
+import { seed } from './fixtures/seed';
 
 describe('seed-lib conversion', () => {
   it('converts Fronx to 5 variants with codes and transmissions', () => {

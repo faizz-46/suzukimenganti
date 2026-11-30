@@ -1,14 +1,23 @@
 import type { APIRoute } from 'astro';
-import { activePromotions, articles, indexable, vehicles } from '../lib/content';
-import { vehiclePath, articlePath, promotionPath } from '../lib/paths';
+import { getSiteSettings, listActivePromotions, listArticleCategories, listArticles, listModels } from '../lib/repo/public';
+import { isIndexable, sitemapXml } from '../lib/seo';
+import { articlePath, promotionPath, vehiclePath } from '../lib/paths';
 
-const xml = (value: string) => value.replace(/[&<>]/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[character] ?? ''));
-export const GET: APIRoute = ({ site }) => {
-  const paths = indexable && site ? [
-    '/', '/mobil/', '/harga/', '/simulasi-kredit/', '/promo/', '/artikel/', '/tentang/', '/kontak/', '/privasi/',
-    ...vehicles.map(item => vehiclePath(item.id)), ...activePromotions.map(item => promotionPath(item.id)), ...articles.map(item => articlePath(item.id)),
-  ] : [];
-  const locations = site ? paths.map(path => `<url><loc>${xml(new URL(path, site).href)}</loc></url>`).join('') : '';
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations}</urlset>\n`,
-    { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+const STATIC = ['/', '/mobil/', '/harga/', '/simulasi-kredit/', '/promo/', '/artikel/', '/tentang/', '/kontak/', '/privasi/'];
+
+export const GET: APIRoute = async ({ url, locals }) => {
+  const { seo } = await getSiteSettings();
+  let paths: string[] = [];
+  if (isIndexable(url, seo)) {
+    const today = locals.today;
+    const [models, promotions, articles, categories] = await Promise.all([
+      listModels({ preview: false, today }), listActivePromotions(today), listArticles({ today, preview: false }), listArticleCategories(),
+    ]);
+    const liveCategories = categories.filter(c => articles.some(a => a.category?.slug === c.slug));
+    paths = [
+      ...STATIC, ...models.map(m => vehiclePath(m.slug)), ...promotions.map(p => promotionPath(p.slug)),
+      ...liveCategories.map(c => `/artikel/kategori/${c.slug}/`), ...articles.map(a => articlePath(a.slug)),
+    ];
+  }
+  return new Response(sitemapXml(paths, seo), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 };

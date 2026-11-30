@@ -1,7 +1,8 @@
 ---
 import Layout from '../components/Layout.astro';
 import Inquiry from '../components/Inquiry.astro';
-import { business, launch, whatsapp } from '../lib/content';
+import { siteContext } from '../lib/site';
+const { business, whatsapp, indexable: launch } = await siteContext(Astro.locals);
 const location = business.showroom;
 const schema = location ? [{
   '@context':'https://schema.org', '@type':'AutoDealer', name:location.name, address:location.address,

@@ -1,11 +1,19 @@
 ---
 import Layout from '../../components/Layout.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
-import { articles, launch } from '../../lib/content';
+import { listArticles } from '../../lib/repo/public';
+import { href } from '../../lib/paths';
+const { preview, today } = Astro.locals;
+const articles = await listArticles({ today, preview });
+const categories = [...new Map(articles.flatMap(article => article.category ? [[article.category.slug, article.category]] : [])).values()];
 ---
 <Layout title="Artikel dan Panduan Pembelian" description="Pelajari harga OTR, cara membandingkan kredit serta persiapan mencoba mobil." path="/artikel/" crumbs={[{label:'Artikel'}]}>
   <header class="shell page-intro"><p class="eyebrow">Panduan pembelian</p><h1>Artikel otomotif</h1><p>Bacaan untuk membantu Anda menyiapkan pertanyaan dan membandingkan pilihan kendaraan.</p>
-    {!launch && <p class="review-note">Artikel berlabel draf tinjauan belum diterbitkan.</p>}
+    {preview && <p class="review-note">Artikel berlabel draf tinjauan belum diterbitkan.</p>}
+    {categories.length > 1 && <nav class="category-tabs" aria-label="Kategori artikel">
+      <a href={href('/artikel/')} aria-current="page">Semua</a>
+      {categories.map(category => <a href={href(`/artikel/kategori/${category.slug}/`)}>{category.name}</a>)}
+    </nav>}
   </header>
   <section class="shell section-page" aria-label="Daftar artikel">
     {articles.length ? <div class="editorial-grid">{articles.map(article => <ArticleCard article={article} />)}</div> : <p>Artikel sedang disiapkan.</p>}

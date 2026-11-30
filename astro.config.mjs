@@ -9,7 +9,9 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough' }),
   // Sessions are not used; admin authentication is stored in D1, so no KV namespace is provisioned.
   session: false,
-  trailingSlash: 'always',
+  // 'ignore' so /media/<key>.webp and other file-like paths can match; src/middleware.ts 301s page paths
+  // without a trailing slash to the canonical form (the old 'always' behaviour).
+  trailingSlash: 'ignore',
   vite: { plugins: [tailwind()] },
   devToolbar: { enabled: false },
 });

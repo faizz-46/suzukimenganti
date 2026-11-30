@@ -6,12 +6,23 @@ import Offers from '../components/Offers.astro';
 import OfferClock from '../components/OfferClock.astro';
 import Profile from '../components/Profile.astro';
 import Inquiry from '../components/Inquiry.astro';
-import { featuredArticles, featuredVehicles, homepage, homepageHero, launch } from '../lib/content';
+import { listArticles, listModels } from '../lib/repo/public';
+import { settingImageVisible, siteContext } from '../lib/site';
 import { href } from '../lib/paths';
-const hero = homepageHero ?? (!launch ? {
-  desktop: { src: '/media/review/hero.webp', width: 1600, height: 682, alt: 'Suzuki Fronx dari atas di area berpaving' },
-  mobile: { src: '/media/review/hero-800.webp' },
-} : undefined);
+const site = await siteContext(Astro.locals);
+const { homepage, business, preview, today } = site;
+const [vehicles, articles] = await Promise.all([listModels({ preview, today }), listArticles({ today, preview })]);
+const pick = <T extends { slug: string }>(items: T[], slugs: string[]) => slugs.flatMap(slug => items.filter(item => item.slug === slug));
+const configuredVehicles = pick(vehicles, homepage.featuredVehicles);
+const preferredVehicles = vehicles.filter(item => item.featured);
+const featuredVehicles = (configuredVehicles.length ? configuredVehicles : preferredVehicles.length ? preferredVehicles : vehicles).slice(0, 3);
+const configuredArticles = pick(articles, homepage.featuredArticles);
+const featuredArticles = (configuredArticles.length ? configuredArticles : [...articles].sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)))).slice(0, 3);
+const desktop = homepage.desktop ?? business.heroes?.desktop;
+const mobile = homepage.mobile ?? business.heroes?.mobile;
+const hero = desktop && settingImageVisible(desktop, preview)
+  ? { desktop, mobile: mobile && settingImageVisible(mobile, preview) ? mobile : desktop }
+  : undefined;
 const steps = [
   ['Ceritakan kebutuhan Anda', 'Sampaikan tujuan penggunaan, wilayah registrasi dan model yang sedang dipertimbangkan.', '/kontak/', 'Hubungi kami'],
   ['Bandingkan tipe dan biaya', 'Tinjau pilihan kendaraan, harga OTR serta komponen pembiayaan sebelum memilih.', '/simulasi-kredit/', 'Buat simulasi'],
@@ -24,7 +35,7 @@ const faqs = [
   ['Bagaimana cara mengecek ketersediaan unit?', 'Sebutkan model, tipe, dan warna saat berkonsultasi agar ketersediaan dapat diperiksa.'],
 ];
 ---
-<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={homepageHero?.desktop.rights === 'approved' ? homepageHero.desktop.src : undefined}>
+<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined}>
   <section class:list={['hero', { 'no-hero-image': !hero }]} aria-labelledby="hero-title">
     {hero && <picture class="hero-photo">
       <source srcset={href(hero.mobile.src)} media="(max-width: 640px)" />

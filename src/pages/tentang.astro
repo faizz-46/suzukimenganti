@@ -1,8 +1,9 @@
 ---
 import Layout from '../components/Layout.astro';
 import Profile from '../components/Profile.astro';
-import { business, launch } from '../lib/content';
+import { siteContext } from '../lib/site';
 import { href } from '../lib/paths';
+const { business, indexable: launch } = await siteContext(Astro.locals);
 ---
 <Layout title="Tentang Kami dan Sales Head" description="Kenali pendamping pembelian Suzuki dan cara menyiapkan konsultasi sebelum membeli kendaraan." path="/tentang/" crumbs={[{label:'Tentang'}]}>
   <header class="shell page-intro"><p class="eyebrow">Tentang kami</p><h1>Konsultasi pembelian Suzuki</h1><p>Persiapkan pilihan model, anggaran dan kunjungan showroom bersama tim penjualan.</p></header>

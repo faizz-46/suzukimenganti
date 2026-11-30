@@ -1,10 +1,12 @@
 ---
 import { href } from '../lib/paths';
 interface Props {
-  image: { src: string; alt: string; width: number; height: number };
+  image: { src: string; alt: string; width: number; height: number; srcset?: string };
   class?: string;
   eager?: boolean;
+  sizes?: string;
 }
-const { image, class: classes, eager = false } = Astro.props;
+const { image, class: classes, eager = false, sizes } = Astro.props;
+const srcset = image.srcset && image.srcset.includes(',') ? image.srcset : undefined;
 ---
-<img src={href(image.src)} width={image.width} height={image.height} alt={image.alt} class={classes} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+<img src={href(image.src)} srcset={srcset} sizes={srcset ? sizes ?? '100vw' : undefined} width={image.width} height={image.height} alt={image.alt} class={classes} loading={eager ? 'eager' : 'lazy'} decoding="async" />

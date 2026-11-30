@@ -3,38 +3,44 @@ import Layout from '../../components/Layout.astro';
 import Picture from '../../components/Picture.astro';
 import Inquiry from '../../components/Inquiry.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
-import { articles, canUseImage, launch, relatedArticles, relatedVehicles, type Article } from '../../lib/content';
+import { findRedirect, getArticle } from '../../lib/repo/public';
+import { siteContext } from '../../lib/site';
+import { canonicalUrl } from '../../lib/seo';
 import { dateLabel } from '../../lib/domain';
-import { articleBody } from '../../lib/article-body';
 import { articlePath, href, vehiclePath } from '../../lib/paths';
-const article = articles.find(entry => entry.id === Astro.params.slug) as Article | undefined;
-if (!article) return Astro.rewrite('/404/');
-const data = article.data;
-const path = articlePath(article.id);
-const related = relatedArticles(data.relatedArticles);
-const models = relatedVehicles(data.relatedVehicles);
-const cover = data.cover && canUseImage(data.cover) ? data.cover : undefined;
-const approvedCover = cover?.rights === 'approved' && !cover.src.startsWith('/media/review/') ? cover : undefined;
-const social = data.social?.rights === 'approved' && canUseImage(data.social) ? data.social : approvedCover;
-const richBody = articleBody(data.richBody, launch, data.inlineApproved);
-const metaDescription = data.metaDescription ?? data.description;
-const schema = data.status === 'verified' && data.author && data.published ? [{
-  '@context':'https://schema.org', '@type':'Article', headline:data.title, description:metaDescription,
-  author:{'@type':'Person',name:data.author}, datePublished:data.published, dateModified:data.updated ?? data.published,
-  ...(Astro.site && approvedCover ? {image:new URL(approvedCover.src,Astro.site).href} : {}),
+const { preview, today } = Astro.locals;
+const article = await getArticle(Astro.params.slug ?? '', { today, preview });
+if (!article) {
+  const to = await findRedirect(Astro.url.pathname);
+  return to ? Astro.redirect(to, 301) : Astro.rewrite('/404/');
+}
+const { seo } = await siteContext(Astro.locals);
+const published = article.status === 'published';
+const path = articlePath(article.slug);
+const related = article.relatedArticles;
+const models = article.relatedModels;
+const cover = article.cover;
+const approvedCover = cover?.rights === 'approved' ? cover : undefined;
+const social = article.social?.rights === 'approved' ? article.social : approvedCover;
+const metaDescription = article.metaDescription ?? article.summary ?? article.title;
+const coverUrl = approvedCover ? canonicalUrl(approvedCover.src, seo) : undefined;
+const schema = published && article.author && article.publishedOn ? [{
+  '@context':'https://schema.org', '@type':'Article', headline:article.title, description:metaDescription,
+  author:{'@type':'Person',name:article.author}, datePublished:article.publishedOn, dateModified:article.revisedOn ?? article.publishedOn,
+  ...(coverUrl ? {image:coverUrl} : {}),
 }] : [];
 ---
-<Layout title={data.seoTitle ?? data.title} description={metaDescription} path={path} excluded={data.status !== 'verified'} schema={schema} image={social?.src} crumbs={[{label:'Artikel',path:'/artikel/'},{label:data.title}]}>
+<Layout title={article.seoTitle ?? article.title} description={metaDescription} path={path} excluded={!published} schema={schema} image={social?.src} crumbs={[{label:'Artikel',path:'/artikel/'},{label:article.title}]}>
   <article>
-    <header class="shell page-intro article-intro"><p class="eyebrow">{data.category}</p><h1>{data.title}</h1><p>{data.description}</p>
-      {data.status !== 'verified' ? <p class="review-note">Draf tinjauan. Penulis dan tanggal publikasi menunggu persetujuan.</p> : <p class="byline">{data.author}{data.published && <> · <time datetime={data.published}>{dateLabel(data.published)}</time></>}{data.updated && data.updated !== data.published && <> · Diperbarui <time datetime={data.updated}>{dateLabel(data.updated)}</time></>}</p>}
+    <header class="shell page-intro article-intro">{article.category && <p class="eyebrow"><a href={href(`/artikel/kategori/${article.category.slug}/`)}>{article.category.name}</a></p>}<h1>{article.title}</h1>{article.summary && <p>{article.summary}</p>}
+      {!published ? <p class="review-note">Draf tinjauan. Penulis dan tanggal publikasi menunggu persetujuan.</p> : <p class="byline">{article.author}{article.publishedOn && <>{article.author && ' · '}<time datetime={article.publishedOn}>{dateLabel(article.publishedOn)}</time></>}{article.revisedOn && article.revisedOn !== article.publishedOn && <> · Diperbarui <time datetime={article.revisedOn}>{dateLabel(article.revisedOn)}</time></>}</p>}
     </header>
     {cover && <figure class="shell"><Picture image={cover} class="article-cover" eager />{(cover.caption || cover.credit) && <figcaption>{[cover.caption, cover.credit].filter(Boolean).join(" · ")}</figcaption>}</figure>}
     <div class="shell article-body">
-      {richBody ? <div class="rich-article" set:html={richBody} /> : data.body.map(block => <section>{block.heading && <h2>{block.heading}</h2>}{block.paragraphs.map(paragraph => <p>{paragraph}</p>)}</section>)}
-      {data.sources.length > 0 && <section><h2>Sumber</h2><ul class="readable-list">{data.sources.map(source => <li><a class="text-link" href={source.url}>{source.label}</a> · {dateLabel(source.checked)}</li>)}</ul></section>}
-      {models.length > 0 && <section><h2>Model yang bisa dipertimbangkan</h2><ul class="plain-list">{models.map(vehicle => <li><a class="text-link" href={href(vehiclePath(vehicle.id))}>Suzuki {vehicle.data.name}</a></li>)}</ul></section>}
-      <div class="callout rule"><h2>Bahas pilihan Anda.</h2><p>Siapkan pertanyaan tentang tipe, harga OTR, atau pembiayaan.</p><Inquiry message={data.inquiry} intent={models[0] ? 'model' : 'general'} subject={models[0] ? `Suzuki ${models[0].data.name}` : ''}>Konsultasi via WhatsApp</Inquiry></div>
+      {article.bodyHtml && <div class="rich-article" set:html={article.bodyHtml} />}
+      {article.sources.length > 0 && <section><h2>Sumber</h2><ul class="readable-list">{article.sources.map(source => <li><a class="text-link" href={source.url} rel="noopener noreferrer">{source.label}</a></li>)}</ul></section>}
+      {models.length > 0 && <section><h2>Model yang bisa dipertimbangkan</h2><ul class="plain-list">{models.map(vehicle => <li><a class="text-link" href={href(vehiclePath(vehicle.slug))}>Suzuki {vehicle.name}</a></li>)}</ul></section>}
+      <div class="callout rule"><h2>Bahas pilihan Anda.</h2><p>Siapkan pertanyaan tentang tipe, harga OTR, atau pembiayaan.</p><Inquiry message={article.inquiry} intent={models[0] ? 'model' : 'general'} subject={models[0] ? `Suzuki ${models[0].name}` : ''}>Konsultasi via WhatsApp</Inquiry></div>
     </div>
   </article>
   {related.length > 0 && <section class="shell section rule"><h2>Artikel terkait</h2><div class="editorial-grid">{related.map(item => <ArticleCard article={item} />)}</div></section>}

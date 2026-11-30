@@ -1,11 +1,18 @@
 ---
 import Layout from '../components/Layout.astro';
 import Inquiry from '../components/Inquiry.astro';
-import { launch, prices, vehicles } from '../lib/content';
+import { listModels, listPriceRows } from '../lib/repo/public';
 import { dateLabel, idr } from '../lib/domain';
 import { href, vehiclePath } from '../lib/paths';
-const placeholders = !launch ? vehicles.filter(vehicle => !prices.some(price => price.vehicleId === vehicle.id)).map(vehicle => ({
-  vehicleId: vehicle.id, variantId: '', terms: undefined, model: vehicle.data.name, variant: '', transmission: '', region: '', idr: null, effective: undefined, source: undefined,
+const { preview, today } = Astro.locals;
+const prices = (await listPriceRows({ today, preview })).map(row => ({
+  vehicleId: row.modelSlug, variantId: row.variantCode, terms: row.terms, model: row.model, variant: row.variant,
+  transmission: row.transmission, region: row.region, idr: row.idr as number | null, effective: row.effective as string | undefined,
+  source: row.sourceUrl ? { url: row.sourceUrl, label: row.sourceLabel ?? 'Sumber' } : undefined,
+}));
+// Preview only: models without a price yet appear as empty rows so reviewers see what is missing.
+const placeholders = preview ? (await listModels({ preview, today })).filter(vehicle => !prices.some(price => price.vehicleId === vehicle.slug)).map(vehicle => ({
+  vehicleId: vehicle.slug, variantId: '', terms: null, model: vehicle.name, variant: '', transmission: '', region: '', idr: null, effective: undefined, source: undefined,
 })) : [];
 const rows = [...prices, ...placeholders];
 const options = (column: 'model' | 'transmission' | 'region') => [...new Set(rows.map(row => row[column]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'id'));
@@ -13,7 +20,7 @@ const options = (column: 'model' | 'transmission' | 'region') => [...new Set(row
 <Layout title="Daftar Harga OTR Suzuki" description="Cari daftar harga OTR Suzuki menurut model, tipe, transmisi dan wilayah registrasi." path="/harga/" crumbs={[{label:'Harga'}]}>
   <header class="shell page-intro"><p class="eyebrow">Harga kendaraan</p><h1>Daftar harga OTR Suzuki</h1><p>Gunakan model, transmisi, dan wilayah registrasi untuk mencari harga yang sesuai.</p></header>
   <section class="shell section-page" aria-label="Daftar harga">
-    {!prices.length && <p class="review-note">Daftar harga OTR terverifikasi sedang disiapkan.{!launch && ' Tabel tinjauan menampilkan model dan kolom yang akan diisi.'}</p>}
+    {!prices.length && <p class="review-note">Daftar harga OTR terverifikasi sedang disiapkan.{preview && ' Tabel tinjauan menampilkan model dan kolom yang akan diisi.'}</p>}
     <form id="price-filters" role="search" hidden={rows.length === 0}>
     <fieldset class="filter-fields" disabled>
       <label>Cari model atau tipe<input name="query" type="search" placeholder="Misalnya Fronx" autocomplete="off" /></label>
@@ -33,8 +40,8 @@ const options = (column: 'model' | 'transmission' | 'region') => [...new Set(row
         <td data-label="Wilayah OTR">{row.region || 'Menunggu konfirmasi'}</td>
         <td data-label="Harga">{row.idr !== null ? idr(row.idr) : 'Belum tersedia'}</td>
         <td data-label="Berlaku sejak">{row.effective ? <time datetime={row.effective}>{dateLabel(row.effective)}</time> : 'Belum ditetapkan'}</td>
-        <td data-label="Sumber">{row.source ? <>
-          <a href={row.source.url} class="text-link">{process.env.SITE_PRICING_DEMO === '1' ? 'Sumber uji' : 'Sumber terverifikasi'}</a>
+        <td data-label="Sumber">{row.idr !== null ? <>
+          {row.source && <a href={row.source.url} class="text-link" rel="noopener noreferrer">{row.source.label}</a>}
           {row.terms && <small>{row.terms}</small>}
           <a class="text-link price-sim-link" href={href('/simulasi-kredit/?' + new URLSearchParams({mobil: row.vehicleId, tipe: row.variantId, wilayah: row.region}))}>Simulasikan <span class="sr-only">{row.model} {row.variant} {row.region}</span></a>
         </> : 'Menunggu verifikasi'}</td>

@@ -3,7 +3,8 @@ import '../styles/site.css';
 import '../styles/refinement.css';
 import '../styles/website.css';
 import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
-import { business, canUseImage, indexable, launch, seo, whatsapp } from '../lib/content';
+import { settingImageVisible, siteContext } from '../lib/site';
+import { canonicalUrl } from '../lib/seo';
 import { href } from '../lib/paths';
 import { inquiryMessage } from '../lib/domain';
 import Inquiry from './Inquiry.astro';
@@ -21,24 +22,31 @@ interface Props {
   schema?: Record<string, unknown>[];
 }
 const { title, description, path, crumbs = [], image, home = false, excluded = false, schema = [] } = Astro.props;
-const emblem = business.branding?.emblem;
-const dealershipMark = business.branding?.dealershipMark;
+const site = await siteContext(Astro.locals);
+const { business, seo, whatsapp, preview } = site;
+// `launch` = this request may be indexed (canonical domain + indexing switched on); same rule as the X-Robots-Tag header.
+const launch = site.indexable;
+const indexable = launch && !preview;
+// The emblem and dealership mark need documented identity authorization.
+const identity = business.publicationAuthorized;
+const emblem = identity && settingImageVisible(business.branding?.emblem, preview) ? business.branding?.emblem : undefined;
+const dealershipMark = identity && settingImageVisible(business.branding?.dealershipMark, preview) ? business.branding?.dealershipMark : undefined;
 const links = [['Mobil','/mobil/'], ['Harga','/harga/'], ['Promo','/promo/'], ['Tentang','/tentang/'], ['Artikel','/artikel/']];
 const footerLinks = [['Simulasi Kredit','/simulasi-kredit/'], ['Kontak','/kontak/'], ['Privasi','/privasi/']];
-const canonical = Astro.site && !excluded ? new URL(path, Astro.site).href : undefined;
-const defaultImage = seo.social && seo.social.rights === 'approved' && canUseImage(seo.social) ? seo.social.src : undefined;
+const canonical = !excluded ? canonicalUrl(path, seo) : undefined;
+const defaultImage = seo.social?.rights === 'approved' ? seo.social.src : undefined;
 const shareImage = image ?? defaultImage;
-const ogImage = shareImage && Astro.site ? new URL(shareImage, Astro.site).href : undefined;
+const ogImage = shareImage ? canonicalUrl(shareImage, seo) : undefined;
 const summary = home && seo.description ? seo.description : description;
 const fullTitle = home ? seo.title ?? business.displayName : `${title} | ${business.displayName}`;
 const breadcrumbs = [{ label: 'Beranda', path: '/' }, ...crumbs];
 const pageNav = (link: string) => path === link || (link !== '/' && path.startsWith(link));
 const structured = [...schema];
-if (launch && Astro.site && !excluded && crumbs.length > 0) {
+if (launch && seo.domain && !excluded && crumbs.length > 0) {
   structured.push({
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: breadcrumbs.map(({ label, path: crumbPath }, index) => ({
-      '@type': 'ListItem', position: index + 1, name: label, item: new URL(crumbPath ?? path, Astro.site).href,
+      '@type': 'ListItem', position: index + 1, name: label, item: canonicalUrl(crumbPath ?? path, seo),
     })),
   });
 }
@@ -67,9 +75,9 @@ if (launch && Astro.site && !excluded && crumbs.length > 0) {
     <a class="skip" href="#main">Lewati ke konten</a>
     <header class="site-header">
       <div class="shell header-inner">
-        <a class:list={['wordmark', 'header-wordmark', { 'with-emblem': canUseImage(emblem) }]} href={href()} aria-label={business.displayName + ', beranda'}>
-          {emblem && canUseImage(emblem) && <Picture image={emblem} class="suzuki-emblem" eager />}
-          <div class="brand-name"><strong>SUZUKI</strong>{dealershipMark && canUseImage(dealershipMark) ? <Picture image={dealershipMark} class="dealership-mark" eager /> : <span>{business.dealerName}</span>}</div>
+        <a class:list={['wordmark', 'header-wordmark', { 'with-emblem': !!emblem }]} href={href()} aria-label={business.displayName + ', beranda'}>
+          {emblem && <Picture image={emblem} class="suzuki-emblem" eager />}
+          <div class="brand-name"><strong>SUZUKI</strong>{dealershipMark ? <Picture image={dealershipMark} class="dealership-mark" eager /> : <span>{business.dealerName}</span>}</div>
         </a>
         <button type="button" class="menu-toggle" aria-controls="main-navigation" aria-expanded="false" hidden>Menu</button>
         <nav id="main-navigation" aria-label="Navigasi utama">
@@ -79,7 +87,7 @@ if (launch && Astro.site && !excluded && crumbs.length > 0) {
       </div>
     </header>
     <main id="main">
-      {!launch && process.env.SITE_PRICING_DEMO === '1' && <p class="demo-banner">Demonstrasi internal. Harga, wilayah dan ketentuan di sini adalah contoh sintetis untuk menguji alur, bukan penawaran Suzuki.</p>}
+      {preview && <p class="demo-banner">Pratinjau. Halaman ini dapat menampilkan draf dan foto referensi yang belum terbit.</p>}
       {crumbs.length > 0 && <nav class="shell breadcrumbs" aria-label="Jejak navigasi"><ol>{breadcrumbs.map(({ label, path: url }, index) =>
         <li>{index < breadcrumbs.length - 1 && url ? <a href={href(url)}>{label}</a> : <span aria-current="page">{label}</span>}</li>)}</ol></nav>}
       <slot />

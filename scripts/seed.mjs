@@ -1,4 +1,4 @@
-// Seed D1 + R2 from Phase 05 content.  Usage: node scripts/seed.mjs --local | --remote --yes
+// Seed D1 + R2 from the frozen Phase 05 content in scripts/seed-data/.  Usage: node scripts/seed.mjs --local | --remote --yes
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -19,15 +19,17 @@ if (remote && !args.includes('--yes')) {
 }
 const target = remote ? '--remote' : '--local';
 
+// Frozen copy of the Phase 05 content; D1 is the source of truth after seeding.
+const dataDir = join(root, 'scripts/seed-data');
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const readDir = (dir) =>
   Object.fromEntries(
-    readdirSync(join(root, 'src/content', dir))
+    readdirSync(join(dataDir, dir))
       .filter((f) => f.endsWith('.json'))
-      .map((f) => [basename(f, '.json'), readJson(join(root, 'src/content', dir, f))]),
+      .map((f) => [basename(f, '.json'), readJson(join(dataDir, dir, f))]),
   );
 
-const settingsDir = join(root, 'src/content/settings');
+const settingsDir = join(dataDir, 'settings');
 const input = {
   vehicles: readDir('vehicles'),
   articles: readDir('articles'),
@@ -37,11 +39,13 @@ const input = {
     homepage: readJson(join(settingsDir, 'homepage.json')),
     seo: readJson(join(settingsDir, 'seo.json')),
     profile: readJson(join(settingsDir, 'profile.json')),
-    site: readJson(join(root, 'src/content/business/site.json')),
+    site: readJson(join(dataDir, 'business/site.json')),
   },
   bytes: {},
 };
-const publicPath = (src) => join(root, 'public', src.replace(/^\//, ''));
+// Content refers to `/media/review/<file>`; those reference files live in scripts/seed-data/media/review/
+// so they are never served as public static assets.
+const publicPath = (src) => join(dataDir, src.replace(/^\//, ''));
 const collectSrc = (o, out = new Set()) => {
   if (Array.isArray(o)) o.forEach((x) => collectSrc(x, out));
   else if (o && typeof o === 'object') {

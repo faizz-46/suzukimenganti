@@ -192,3 +192,18 @@
 .price-sim-link { display: block; margin-block-start: .45rem; }
 
 .demo-banner { margin: 0; padding: .65rem 1rem; background: #f1e9d9; text-align: center; font-size: .875rem; color: #322917; }
+
+/* Task 6: D1-backed model page sections and catalogue tabs (plain, in the Phase 05 style). */
+.category-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem 0; }
+.category-tabs a { padding: .45rem .9rem; border: 1px solid var(--brand-line); text-decoration: none; }
+.category-tabs a[aria-current="page"] { font-weight: 700; border-color: currentColor; }
+.model-placeholder { display: grid; place-content: center; gap: .3rem; min-height: 14rem; aspect-ratio: 16 / 9; padding: 1.5rem; text-align: center; background: var(--panel); }
+.model-placeholder strong { font-size: clamp(1.4rem, 4vw, 2.2rem); }
+.model-placeholder span { color: var(--brand-muted); }
+.feature-list { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); list-style: none; padding: 0; margin: .8rem 0 0; }
+.feature-list h3 { margin: .5rem 0 .3rem; font-size: 1.05rem; }
+.feature-list p { margin: 0; }
+.feature-list small { color: var(--brand-muted); font-weight: 600; }
+.swatches { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; padding: 0; margin: 0; }
+.swatch { display: inline-block; width: 1.4rem; height: 1.4rem; border: 1px solid var(--brand-line); border-radius: 50%; vertical-align: middle; }
+.colour-list li { display: flex; align-items: center; gap: .55rem; }

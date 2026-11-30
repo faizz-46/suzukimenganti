@@ -1,11 +1,13 @@
 ---
 import Layout from '../components/Layout.astro';
 import Inquiry from '../components/Inquiry.astro';
-import { prices, vehicles } from '../lib/content';
+import { listModels, listPriceRows } from '../lib/repo/public';
 import { href } from '../lib/paths';
 
-const priceList = prices.map(({vehicleId, variantId, region, idr, effective}) => ({vehicleId, variantId, region, idr, effective}));
-const modelList = vehicles.map(({id, data}) => ({id, variants: data.variants.map(({id, name}) => ({id, name}))}));
+const { preview, today } = Astro.locals;
+const [prices, vehicles] = await Promise.all([listPriceRows({ today, preview }), listModels({ preview, today })]);
+const priceList = prices.map(row => ({vehicleId: row.modelSlug, variantId: row.variantCode, region: row.region, idr: row.idr, effective: row.effective}));
+const modelList = vehicles.map(vehicle => ({id: vehicle.slug, variants: vehicle.variants.map(({code, name}) => ({id: code, name}))}));
 ---
 <Layout title="Simulasi Kredit Mobil Suzuki" description="Perkirakan angsuran mobil dengan memasukkan harga, uang muka, tenor dan bunga ilustrasi." path="/simulasi-kredit/" crumbs={[{label:'Simulasi Kredit'}]}>
   <header class="shell page-intro"><p class="eyebrow">Pembiayaan</p><h1>Simulasi kredit mobil</h1><p>Pilih kendaraan dan wilayah OTR, lalu sesuaikan uang muka, tenor, dan asumsi bunga untuk memperkirakan angsuran.</p></header>
@@ -13,7 +15,7 @@ const modelList = vehicles.map(({id, data}) => ({id, variants: data.variants.map
     <form id="credit-form" class="calculator" aria-describedby="credit-method">
       <fieldset class="calculator-controls" disabled>
         <h2>Rincian pembelian</h2>
-        <label>Model pilihan<select name="model"><option value="">Pilih jika sudah tahu</option>{vehicles.map(vehicle => <option value={vehicle.id}>Suzuki {vehicle.data.name}</option>)}</select></label>
+        <label>Model pilihan<select name="model"><option value="">Pilih jika sudah tahu</option>{vehicles.map(vehicle => <option value={vehicle.slug}>Suzuki {vehicle.name}</option>)}</select></label>
         <div class="calculator-fields">
           <label>Tipe kendaraan<select name="variant" disabled><option value="">Pilih model dahulu</option></select></label>
           <label>Wilayah registrasi<select name="region" disabled><option value="">Pilih tipe dahulu</option></select></label>

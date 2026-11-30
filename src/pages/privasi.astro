@@ -1,7 +1,7 @@
 ---
 import Layout from '../components/Layout.astro';
-import { launch } from '../lib/content';
 import { href } from '../lib/paths';
+const launch = Astro.locals.indexable;
 ---
 <Layout title="Kebijakan Privasi" description="Ketahui cara situs ini menangani simulasi kredit, draf WhatsApp dan tautan ke layanan lain." path="/privasi/" crumbs={[{label:'Privasi'}]}>
   <header class="shell page-intro"><h1>Kebijakan privasi</h1>{!launch && <p class="review-note">Teks ini menjelaskan cara kerja pratinjau. Detail pengelola dan kontak privasi menunggu peninjauan sebelum publikasi.</p>}</header>

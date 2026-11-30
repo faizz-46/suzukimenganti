@@ -1,13 +1,15 @@
 ---
-import { canUseImage, launch, salesProfile } from '../lib/content';
+import { settingImageVisible, siteContext } from '../lib/site';
 import { href } from '../lib/paths';
 import Picture from './Picture.astro';
 import Inquiry from './Inquiry.astro';
 const { standalone = false } = Astro.props;
-const person = salesProfile;
+const site = await siteContext(Astro.locals);
+const person = site.salesProfile;
+const launch = site.indexable;
 ---
 <div class="personal">
-  {person?.portrait && canUseImage(person.portrait)
+  {person?.portrait && settingImageVisible(person.portrait, site.preview)
     ? <Picture image={person.portrait} />
     : <div class="portrait-space"><span>{launch ? 'Konsultasi pembelian' : 'Ruang untuk potret profesional'}</span></div>}
   <div class="personal-copy">

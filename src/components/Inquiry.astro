@@ -1,10 +1,12 @@
 ---
 import { type InquiryIntent, inquiryMessage } from '../lib/domain';
-import { whatsapp } from '../lib/content';
+import { siteContext } from '../lib/site';
 import { href } from '../lib/paths';
 
-interface Props { intent?: InquiryIntent; subject?: string; message?: string; class?: string; }
-const { intent = 'general', subject = '', message = inquiryMessage(intent, subject), class: classes } = Astro.props;
+interface Props { intent?: InquiryIntent; subject?: string; message?: string | null; class?: string; }
+const { intent = 'general', subject = '', message: override, class: classes } = Astro.props;
+const message = override || inquiryMessage(intent, subject);
+const { whatsapp } = await siteContext(Astro.locals);
 const target = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : href('/kontak/');
 ---
 <a class={classes ?? 'button'} href={target} data-inquiry={intent} data-message={message} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}><slot /></a>
