@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pilihan arah visual</title>
+<style>
+  :root { --bg: #F6F6F4; --ink: #222; --muted: #5d5d5d; --line: #d6d6d2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: min(1100px, 100% - 32px); margin: 0 auto; padding: 48px 0 64px; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 0 0 10px; line-height: 1.1; }
+  .intro { color: var(--muted); max-width: 62ch; margin: 0 0 36px; }
+  .dirs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .dir { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .dir img { width: 100%; aspect-ratio: 1440 / 900; object-fit: cover; object-position: top; border-bottom: 1px solid var(--line); }
+  .dir div { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .dir h2 { margin: 0; font-size: 1.35rem; }
+  .dir p { margin: 0; color: var(--muted); font-size: .98rem; }
+  .dir .links { margin-top: auto; padding-top: 10px; display: flex; gap: 18px; font-weight: 600; }
+  a { color: #1a4fa0; }
+  a:focus-visible { outline: 3px solid #1a4fa0; outline-offset: 3px; }
+  @media (max-width: 860px) { .dirs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pilih arah visual</h1>
+  <p class="intro">Tiga arah untuk situs Suzuki | Buana Indomobil Trada. Setiap arah punya beranda dan contoh halaman model (Fronx). Isi, urutan bagian dan fitur sama; yang berbeda adalah warna, huruf dan tata letak. Semua harga di mockup adalah contoh.</p>
+  <div class="dirs">
+    <article class="dir">
+      <img src="rambu/shots/index-1440-top.png" alt="Pratinjau arah A, Rambu">
+      <div><h2>A. Rambu</h2><p>Terinspirasi papan petunjuk jalan berwarna hijau. Jelas, tegas dan mudah diarahkan ke mobil, harga atau WhatsApp.</p>
+      <p class="links"><a href="rambu/index.html">Beranda</a><a href="rambu/model.html">Halaman Fronx</a></p></div>
+    </article>
+    <article class="dir">
+      <img src="gambar-kerja/shots/index-1440-top.png" alt="Pratinjau arah B, Gambar Kerja">
+      <div><h2>B. Gambar Kerja</h2><p>Seperti gambar teknik: mobil dengan garis ukur dan tabel data. Cocok untuk pembeli yang suka membandingkan angka.</p>
+      <p class="links"><a href="gambar-kerja/index.html">Beranda</a><a href="gambar-kerja/model.html">Halaman Fronx</a></p></div>
+    </article>
+    <article class="dir">
+      <img src="serah-terima/shots/index-1440-top.png" alt="Pratinjau arah C, Serah Terima">
+      <div><h2>C. Serah Terima</h2><p>Hangat dan personal, berpusat pada foto dan momen menerima kunci. Harga tampil di gantungan kunci emas.</p>
+      <p class="links"><a href="serah-terima/index.html">Beranda</a><a href="serah-terima/model.html">Halaman Fronx</a></p></div>
+    </article>
+  </div>
+</main>
+</body>
+</html>
