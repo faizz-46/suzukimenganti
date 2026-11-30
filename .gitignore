@@ -6,3 +6,8 @@ dist-launch/
 npm-cache/
 .env
 .env.*
+.wrangler/
+.secrets/
+.superpowers/
+test-results/
+playwright-report/

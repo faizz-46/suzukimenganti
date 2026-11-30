@@ -7,8 +7,8 @@ import { articles, canUseImage, launch, pricesFor, vehicles, type Vehicle } from
 import { dateLabel, idr } from '../../lib/domain';
 import { href, vehiclePath } from '../../lib/paths';
 
-export const getStaticPaths = () => vehicles.map(vehicle => ({ params: { slug: vehicle.id }, props: { vehicle } }));
-const { vehicle } = Astro.props as { vehicle: Vehicle };
+const vehicle = vehicles.find(entry => entry.id === Astro.params.slug) as Vehicle | undefined;
+if (!vehicle) return Astro.rewrite('/404/');
 const data = vehicle.data;
 const subject = `Suzuki ${data.name}`;
 const priceRows = pricesFor(vehicle.id);

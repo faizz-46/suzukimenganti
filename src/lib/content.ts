@@ -2,7 +2,8 @@ import { getEntry, getCollection, type CollectionEntry } from 'astro:content';
 import { jakartaDay, offerState } from './domain';
 import { articleBody } from './article-body';
 
-export const launch = process.env.SITE_STAGE === 'launch';
+// Launch gating moves to D1 settings in a later task; until then every build is a private preview.
+export const launch = false;
 export const buildDay = jakartaDay();
 export const homepage = (await getEntry('homepage', 'homepage'))!.data;
 export const seo = (await getEntry('seo', 'seo'))!.data;

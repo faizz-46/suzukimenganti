@@ -7,8 +7,8 @@ import { articles, canUseImage, launch, relatedArticles, relatedVehicles, type A
 import { dateLabel } from '../../lib/domain';
 import { articleBody } from '../../lib/article-body';
 import { articlePath, href, vehiclePath } from '../../lib/paths';
-export const getStaticPaths = () => articles.map(article => ({params:{slug:article.id},props:{article}}));
-const { article } = Astro.props as { article: Article };
+const article = articles.find(entry => entry.id === Astro.params.slug) as Article | undefined;
+if (!article) return Astro.rewrite('/404/');
 const data = article.data;
 const path = articlePath(article.id);
 const related = relatedArticles(data.relatedArticles);
