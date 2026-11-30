@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { generatePassword, hashPassword, PASSWORD_CHARSET, verifyPassword } from '../../src/lib/auth/password';
 import { createSession, destroySession, hashToken, readSession, sessionCookie, SESSION_COOKIE } from '../../src/lib/auth/session';
-import { clearFailures, loginAllowed, recordFailure } from '../../src/lib/auth/limits';
+import { clearFailures, loginAllowed, reserveAttempt } from '../../src/lib/auth/limits';
 import { adminGuard } from '../../src/lib/auth/guard';
 
 let adminId: number;
@@ -104,33 +104,47 @@ describe('sessions', () => {
 });
 
 describe('login limits', () => {
-  it('locks an email after 5 failures until the window passes', async () => {
-    for (let i = 0; i < 4; i++) await recordFailure('Uji@Contoh.test', '1.1.1.1');
-    expect(await loginAllowed('uji@contoh.test', '1.1.1.1')).toBe(true);
-    await recordFailure('uji@contoh.test', '1.1.1.1');
+  const reserveN = async (n: number, email: string, ip: string) => {
+    const out: boolean[] = [];
+    for (let i = 0; i < n; i++) out.push(await reserveAttempt(email, ip));
+    return out;
+  };
+
+  it('admits 5 attempts per email, then refuses until the window passes', async () => {
+    expect(await reserveN(5, 'Uji@Contoh.test', '1.1.1.1')).toEqual([true, true, true, true, true]);
     expect(await loginAllowed('uji@contoh.test', '1.1.1.1')).toBe(false);
-    expect(await loginAllowed('uji@contoh.test', '2.2.2.2')).toBe(false);
-    expect(await loginAllowed('lain@contoh.test', '2.2.2.2')).toBe(true);
+    // The 6th attempt is refused before any password check, from any IP.
+    expect(await reserveAttempt('uji@contoh.test', '2.2.2.2')).toBe(false);
+    expect(await reserveAttempt('lain@contoh.test', '2.2.2.2')).toBe(true);
+    // Refused attempts do not extend the lock: once the window has passed it opens again.
     const past = new Date(Date.now() - 15 * 60_000 - 1000).toISOString();
     await env.DB.prepare("UPDATE login_attempts SET window_start = ? WHERE key = 'email:uji@contoh.test'").bind(past).run();
     expect(await loginAllowed('uji@contoh.test', '2.2.2.2')).toBe(true);
-    // A failure after the window starts a new count.
-    await recordFailure('uji@contoh.test', '2.2.2.2');
-    expect(await loginAllowed('uji@contoh.test', '2.2.2.2')).toBe(true);
+    // An attempt after the window starts a new count at 1.
+    expect(await reserveAttempt('uji@contoh.test', '2.2.2.2')).toBe(true);
+    const row = await env.DB.prepare("SELECT count FROM login_attempts WHERE key = 'email:uji@contoh.test'").first<{ count: number }>();
+    expect(row!.count).toBe(1);
   });
 
-  it('locks an IP after 20 failures across emails', async () => {
-    for (let i = 0; i < 19; i++) await recordFailure(`a${i}@contoh.test`, '9.9.9.9');
-    expect(await loginAllowed('baru@contoh.test', '9.9.9.9')).toBe(true);
-    await recordFailure('a19@contoh.test', '9.9.9.9');
-    expect(await loginAllowed('baru@contoh.test', '9.9.9.9')).toBe(false);
-    expect(await loginAllowed('baru@contoh.test', '8.8.8.8')).toBe(true);
+  it('admits at most 5 of 10 concurrent attempts for one email', async () => {
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => reserveAttempt('uji@contoh.test', `10.0.0.${i}`)));
+    expect(results.filter(Boolean)).toHaveLength(5);
+    expect(await loginAllowed('uji@contoh.test', '10.0.0.99')).toBe(false);
   });
 
-  it('clears the email counter on success', async () => {
-    for (let i = 0; i < 5; i++) await recordFailure('uji@contoh.test', '1.1.1.1');
-    await clearFailures('uji@contoh.test');
-    expect(await loginAllowed('uji@contoh.test', '3.3.3.3')).toBe(true);
+  it('admits at most 20 of 30 concurrent attempts from one IP', async () => {
+    const results = await Promise.all(Array.from({ length: 30 }, (_, i) => reserveAttempt(`a${i}@contoh.test`, '9.9.9.9')));
+    expect(results.filter(Boolean)).toHaveLength(20);
+    expect(await reserveAttempt('baru@contoh.test', '9.9.9.9')).toBe(false);
+    expect(await reserveAttempt('baru@contoh.test', '8.8.8.8')).toBe(true);
+  });
+
+  it('clears the email counter and returns the IP reservation on success', async () => {
+    await reserveN(4, 'uji@contoh.test', '1.1.1.1');
+    await clearFailures('uji@contoh.test', '1.1.1.1');
+    expect(await reserveN(5, 'uji@contoh.test', '3.3.3.3')).toEqual([true, true, true, true, true]);
+    const ip = await env.DB.prepare("SELECT count FROM login_attempts WHERE key = 'ip:1.1.1.1'").first<{ count: number }>();
+    expect(ip!.count).toBe(3);
   });
 });
 

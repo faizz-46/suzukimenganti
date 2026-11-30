@@ -4,7 +4,7 @@ import { z } from 'astro/zod';
 import AdminLayout from '../../components/admin/AdminLayout.astro';
 import { DUMMY_PASSWORD, verifyPassword } from '../../lib/auth/password';
 import { createSession, sessionCookie } from '../../lib/auth/session';
-import { clearFailures, loginAllowed, recordFailure } from '../../lib/auth/limits';
+import { clearFailures, reserveAttempt } from '../../lib/auth/limits';
 import { parseForm, safeRedirect } from '../../lib/forms';
 
 const WRONG = 'Email atau kata sandi salah.';
@@ -35,7 +35,8 @@ if (Astro.request.method === 'POST') {
     email = parsed.data.email;
     lanjut = parsed.data.lanjut ?? '';
     const ip = Astro.request.headers.get('CF-Connecting-IP') ?? 'local';
-    if (!(await loginAllowed(email, ip))) {
+    // Reserve the attempt atomically before any password work, so parallel guesses cannot slip past the limit.
+    if (!(await reserveAttempt(email, ip))) {
       error = LOCKED;
       Astro.response.status = 429;
     } else {
@@ -47,14 +48,13 @@ if (Astro.request.method === 'POST') {
         ? await verifyPassword(password, { hash: admin.password_hash, salt: admin.password_salt, iterations: admin.password_iterations })
         : (await verifyPassword(password, DUMMY_PASSWORD), false);
       if (admin && ok) {
-        await clearFailures(email);
+        await clearFailures(email, ip);
         const token = await createSession(admin.id);
         return new Response(null, {
           status: 303,
           headers: { Location: safeRedirect(lanjut), 'Set-Cookie': sessionCookie(token) },
         });
       }
-      await recordFailure(email, ip);
       error = WRONG;
       Astro.response.status = 401;
     }
