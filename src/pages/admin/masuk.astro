@@ -1,0 +1,82 @@
+---
+import { env } from 'cloudflare:workers';
+import { z } from 'astro/zod';
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+import { DUMMY_PASSWORD, verifyPassword } from '../../lib/auth/password';
+import { createSession, sessionCookie } from '../../lib/auth/session';
+import { clearFailures, loginAllowed, recordFailure } from '../../lib/auth/limits';
+import { parseForm, safeRedirect } from '../../lib/forms';
+
+const WRONG = 'Email atau kata sandi salah.';
+const LOCKED = 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.';
+
+const schema = z.object({
+  email: z.string().trim().toLowerCase().min(1).max(254),
+  password: z.string().min(1).max(1024),
+  lanjut: z.string().optional(),
+});
+
+let lanjut = Astro.url.searchParams.get('lanjut') ?? '';
+let email = '';
+let error = '';
+let errors: Record<string, string> = {};
+
+if (Astro.locals.admin && Astro.request.method === 'GET') {
+  return Astro.redirect(safeRedirect(lanjut), 302);
+}
+
+if (Astro.request.method === 'POST') {
+  const parsed = await parseForm(Astro.request, schema);
+  if (!parsed.ok) {
+    errors = parsed.errors;
+    Astro.response.status = 400;
+  } else {
+    const { password } = parsed.data;
+    email = parsed.data.email;
+    lanjut = parsed.data.lanjut ?? '';
+    const ip = Astro.request.headers.get('CF-Connecting-IP') ?? 'local';
+    if (!(await loginAllowed(email, ip))) {
+      error = LOCKED;
+      Astro.response.status = 429;
+    } else {
+      const admin = await env.DB.prepare(
+        'SELECT id, password_hash, password_salt, password_iterations FROM admins WHERE email = ? COLLATE NOCASE',
+      ).bind(email).first<{ id: number; password_hash: string; password_salt: string; password_iterations: number }>();
+      // Unknown emails still run a full PBKDF2 derivation, so the answer and its timing look the same.
+      const ok = admin
+        ? await verifyPassword(password, { hash: admin.password_hash, salt: admin.password_salt, iterations: admin.password_iterations })
+        : (await verifyPassword(password, DUMMY_PASSWORD), false);
+      if (admin && ok) {
+        await clearFailures(email);
+        const token = await createSession(admin.id);
+        return new Response(null, {
+          status: 303,
+          headers: { Location: safeRedirect(lanjut), 'Set-Cookie': sessionCookie(token) },
+        });
+      }
+      await recordFailure(email, ip);
+      error = WRONG;
+      Astro.response.status = 401;
+    }
+  }
+}
+---
+<AdminLayout title="Masuk admin" bare>
+  <div class="card">
+    <h1>Masuk admin</h1>
+    {error && <p class="alert" role="alert">{error}</p>}
+    <form method="post" action="/admin/masuk/" novalidate>
+      <input type="hidden" name="lanjut" value={lanjut} />
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required value={email}
+        aria-invalid={errors.email ? 'true' : undefined} aria-describedby={errors.email ? 'email-error' : undefined} />
+      {errors.email && <p class="field-error" id="email-error">{errors.email}</p>}
+      <label for="password">Kata sandi</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required
+        aria-invalid={errors.password ? 'true' : undefined} aria-describedby={errors.password ? 'password-error' : undefined} />
+      {errors.password && <p class="field-error" id="password-error">{errors.password}</p>}
+      <button type="submit">Masuk</button>
+    </form>
+  </div>
+  <p class="muted">Lupa kata sandi? Minta admin lain untuk mengatur ulang.</p>
+</AdminLayout>

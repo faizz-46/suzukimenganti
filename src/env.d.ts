@@ -12,8 +12,8 @@ declare namespace Cloudflare {
 
 declare namespace App {
   interface Locals {
-    /** Logged-in admin. Stub: always undefined until the auth task fills it in. */
-    admin?: { id: number; email: string; name: string };
+    /** Admin of a valid `sb_session` (set by src/middleware.ts), or undefined. */
+    admin?: import('./lib/auth/session').SessionAdmin;
     /** Preview (drafts + reference images). Always false until preview is wired to sessions. */
     preview: boolean;
     /** True only on the canonical domain with indexing switched on. */

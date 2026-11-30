@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: 'http://localhost:8787' },
   webServer: {
-    command: 'npm run db:migrate:local && npm run seed:local && npm run preview',
+    command: 'npm run db:migrate:local && npm run seed:local && node tests/e2e/fixtures/seed-admin.mjs && npm run preview',
     url: 'http://localhost:8787/',
     timeout: 300_000,
     reuseExistingServer: !process.env.CI,

@@ -1,0 +1,12 @@
+---
+// Placeholder dashboard; the Ringkasan (draft counts, expiring prices, promotions, latest articles) comes later.
+import AdminLayout from '../../components/admin/AdminLayout.astro';
+const admin = Astro.locals.admin!;
+---
+<AdminLayout title="Ringkasan">
+  <h1>Ringkasan</h1>
+  <div class="card">
+    <p>Selamat datang, {admin.name}.</p>
+    <p class="muted">Menu pengelolaan konten akan tersedia di sini.</p>
+  </div>
+</AdminLayout>
