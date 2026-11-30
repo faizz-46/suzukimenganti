@@ -1,0 +1,24 @@
+<script>
+  import { jakartaDay, offerState } from '../lib/domain';
+  const refresh = () => {
+    const today = jakartaDay();
+    for (const list of document.querySelectorAll('[data-offers]')) {
+      const cards = [...list.querySelectorAll<HTMLElement>('[data-active-offer]')];
+      for (const card of cards) card.hidden = offerState(card.dataset.starts, card.dataset.expires, today) !== 'active';
+      const empty = list.querySelector<HTMLElement>('[data-offer-empty]');
+      if (empty) empty.hidden = cards.some(card => !card.hidden);
+    }
+    for (const detail of document.querySelectorAll<HTMLElement>('[data-active-detail]')) {
+      const state = offerState(detail.dataset.starts, detail.dataset.expires, today);
+      const cta = detail.querySelector<HTMLElement>('[data-active-cta]');
+      const notice = detail.querySelector<HTMLElement>('[data-offer-status]');
+      if (cta) cta.hidden = state !== 'active';
+      if (notice) notice.textContent = state === 'active' ? 'Penawaran aktif' : state === 'expired' ? 'Penawaran telah berakhir.' : 'Penawaran belum dimulai.';
+    }
+  };
+  if (document.querySelector('[data-active-offer], [data-active-detail]')) {
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    setInterval(refresh, 60000);
+  }
+</script>

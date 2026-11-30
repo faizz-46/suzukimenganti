@@ -1,0 +1,121 @@
+{
+  "name": "New Carry Pick Up",
+  "category": "Mobil niaga",
+  "description": "Pilihan pikap untuk kebutuhan usaha.",
+  "overview": "Cocokkan jenis bak dan kemampuan angkut dengan barang yang dibawa serta rute harian usaha Anda.",
+  "status": "review",
+  "source": {
+    "url": "https://www.suzuki.co.id/automobile/new-carry",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia"
+  },
+  "hero": {
+    "src": "/media/review/carry.webp",
+    "alt": "Tampilan Suzuki New Carry Pick Up",
+    "width": 850,
+    "height": 520,
+    "rights": "reference"
+  },
+  "exterior": [
+    {
+      "src": "/media/review/carry.webp",
+      "alt": "Tampilan Suzuki New Carry Pick Up",
+      "width": 850,
+      "height": 520,
+      "rights": "reference"
+    }
+  ],
+  "priority": 2,
+  "specSource": {
+    "url": "https://auto.suzuki.co.id/cars/new-carry",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia, produk New Carry"
+  },
+  "specifications": [
+    {
+      "label": "Mesin",
+      "value": "K15B-C, 1.462 cc"
+    },
+    {
+      "label": "Transmisi",
+      "value": "Manual 5 percepatan"
+    },
+    {
+      "label": "Kapasitas kabin",
+      "value": "3 orang"
+    }
+  ],
+  "variants": [
+    {
+      "id": "wd-ac-ps",
+      "name": "WD AC-PS",
+      "transmission": "Manual",
+      "features": [
+        {
+          "label": "Bak",
+          "value": "Wide Deck"
+        },
+        {
+          "label": "Perlengkapan",
+          "value": "AC dan power steering"
+        }
+      ],
+      "source": {
+        "url": "https://auto.suzuki.co.id/cars/new-carry",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, produk New Carry"
+      }
+    },
+    {
+      "id": "wd-std",
+      "name": "WD STD",
+      "transmission": "Manual",
+      "features": [
+        {
+          "label": "Bak",
+          "value": "Wide Deck"
+        }
+      ],
+      "source": {
+        "url": "https://auto.suzuki.co.id/cars/new-carry",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, produk New Carry"
+      }
+    },
+    {
+      "id": "fd-ac-ps",
+      "name": "FD AC-PS",
+      "transmission": "Manual",
+      "features": [
+        {
+          "label": "Bak",
+          "value": "Flat Deck"
+        },
+        {
+          "label": "Perlengkapan",
+          "value": "AC dan power steering"
+        }
+      ],
+      "source": {
+        "url": "https://auto.suzuki.co.id/cars/new-carry",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, produk New Carry"
+      }
+    }
+  ],
+  "colours": [
+    {
+      "name": "Putih",
+      "variantIds": [
+        "wd-ac-ps",
+        "wd-std",
+        "fd-ac-ps"
+      ],
+      "source": {
+        "url": "https://auto.suzuki.co.id/cars/new-carry",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, produk New Carry"
+      }
+    }
+  ]
+}

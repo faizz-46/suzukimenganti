@@ -1,0 +1,10 @@
+---
+import Layout from '../../components/Layout.astro';
+import Offers from '../../components/Offers.astro';
+import OfferClock from '../../components/OfferClock.astro';
+---
+<Layout title="Promo Mobil Suzuki" description="Tinjau informasi penawaran mobil Suzuki, kendaraan yang berlaku, tanggal, dan ketentuan program." path="/promo/" crumbs={[{label:'Promo'}]}>
+  <header class="shell page-intro"><p class="eyebrow">Penawaran</p><h1>Promo mobil Suzuki</h1><p>Periksa ketentuan dan periode setiap program sebelum meminta penawaran.</p></header>
+  <section class="shell section-page" aria-label="Daftar promo"><Offers /></section>
+  <OfferClock />
+</Layout>

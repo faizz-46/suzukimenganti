@@ -1,0 +1,30 @@
+---
+import Layout from '../components/Layout.astro';
+import Inquiry from '../components/Inquiry.astro';
+import { business, launch, whatsapp } from '../lib/content';
+const location = business.showroom;
+const schema = location ? [{
+  '@context':'https://schema.org', '@type':'AutoDealer', name:location.name, address:location.address,
+  hasMap:location.mapUrl, ...(location.phone ? {telephone:location.phone}:{}),
+}] : [];
+---
+<Layout title="Kontak dan Lokasi Showroom" description="Tanyakan pilihan model, harga OTR, dan rencana kunjungan showroom Suzuki." path="/kontak/" crumbs={[{label:'Kontak'}]} schema={schema}>
+  <header class="shell page-intro"><p class="eyebrow">Kontak</p><h1>Hubungi kami</h1><p>Siapkan model, wilayah registrasi, atau waktu yang Anda inginkan sebelum menghubungi tim penjualan.</p></header>
+  <div class="shell section-page contact-grid">
+    <section class="visit-panel"><p class="eyebrow">Rencana kunjungan</p><h2>{location?.name ?? 'Lokasi showroom'}</h2>
+      {location ? <>
+        <address>{location.address}</address><h3>Jam kunjungan</h3><ul class="plain-list">{location.hours.map(hour => <li>{hour}</li>)}</ul>
+        <a href={location.mapUrl} class="button secondary" rel="noopener noreferrer">Lihat peta dan arah</a>
+        {location.phone && <p>Telepon showroom: {location.phone}</p>}
+      </> : <p>{launch ? 'Konfirmasikan lokasi dan waktu kunjungan bersama tim penjualan.' : 'Alamat, jam kunjungan dan tautan peta menunggu konfirmasi.'}</p>}
+      {business.serviceAreas.length > 0 && <><h3>Wilayah penjualan</h3><ul class="plain-list">{business.serviceAreas.map(area => <li>{area.name}</li>)}</ul></>}
+      {business.socials.length > 0 && <ul class="plain-list">{business.socials.map(account => <li><a class="text-link" href={account.url}>{account.label}</a></li>)}</ul>}
+      <div class="actions"><Inquiry intent="test-drive"  class="button secondary">Tanya jadwal test drive</Inquiry></div>
+    </section>
+    <section class="contact-panel" id="pesan"><p class="eyebrow">Konsultasi</p><h2>Apa yang ingin Anda tanyakan?</h2>
+      <p>{whatsapp ? 'Anda dapat meninjau pesan sebelum membukanya di WhatsApp.' : 'Nomor WhatsApp Business menunggu verifikasi. Anda dapat membuka dan menyalin draf pesan.'}</p>
+      <div class="actions"><Inquiry>Konsultasi WhatsApp</Inquiry><Inquiry intent="price" class="button secondary">Tanya harga OTR</Inquiry></div>
+      {!whatsapp && <noscript><p>Draf pesan memerlukan JavaScript. Anda dapat mencatat model dan wilayah registrasi untuk konsultasi berikutnya.</p></noscript>}
+    </section>
+  </div>
+</Layout>

@@ -1,0 +1,14 @@
+---
+import Layout from '../../components/Layout.astro';
+import VehicleCard from '../../components/VehicleCard.astro';
+import { launch, vehicles } from '../../lib/content';
+---
+<Layout title="Katalog Mobil Suzuki" description="Telusuri pilihan mobil Suzuki untuk perjalanan harian, kebutuhan keluarga, dan usaha." path="/mobil/" crumbs={[{label:'Mobil'}]}>
+  <header class="shell page-intro"><p class="eyebrow">Katalog mobil</p><h1>Pilihan mobil Suzuki</h1>
+    <p>Pilih model untuk melihat foto, panduan tipe, dan langkah konsultasi.</p>
+    {!launch && <p class="review-note">Model dan foto ditampilkan untuk tinjauan. Ketersediaan unit menunggu konfirmasi.</p>}
+  </header>
+  <section class="shell section-page" aria-label="Daftar model">
+    {vehicles.length ? <div class="vehicle-list catalogue-grid">{vehicles.map(vehicle => <VehicleCard vehicle={vehicle} />)}</div> : <p>Informasi model sedang disiapkan.</p>}
+  </section>
+</Layout>

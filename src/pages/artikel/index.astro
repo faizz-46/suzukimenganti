@@ -1,0 +1,13 @@
+---
+import Layout from '../../components/Layout.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { articles, launch } from '../../lib/content';
+---
+<Layout title="Artikel dan Panduan Pembelian" description="Pelajari harga OTR, cara membandingkan kredit serta persiapan mencoba mobil." path="/artikel/" crumbs={[{label:'Artikel'}]}>
+  <header class="shell page-intro"><p class="eyebrow">Panduan pembelian</p><h1>Artikel otomotif</h1><p>Bacaan untuk membantu Anda menyiapkan pertanyaan dan membandingkan pilihan kendaraan.</p>
+    {!launch && <p class="review-note">Artikel berlabel draf tinjauan belum diterbitkan.</p>}
+  </header>
+  <section class="shell section-page" aria-label="Daftar artikel">
+    {articles.length ? <div class="editorial-grid">{articles.map(article => <ArticleCard article={article} />)}</div> : <p>Artikel sedang disiapkan.</p>}
+  </section>
+</Layout>

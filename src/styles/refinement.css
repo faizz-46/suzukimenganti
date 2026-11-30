@@ -1,0 +1,204 @@
+.concept-a.refined {
+  --ink: #17232e;
+  --muted: #495867;
+  --accent: #174477;
+  --surface: #f0f3f5;
+  --line: #cbd5de;
+  --gutter: clamp(1.45rem, 5vw, 4.75rem);
+  --section-space: clamp(3.25rem, 6.9vw, 6.5rem);
+}
+.refined .section { padding-block: var(--section-space); }
+.refined .header-inner { min-height: 82px; gap: 1.25rem; }
+.refined .wordmark { border-inline-start: 3px solid var(--accent); padding-inline-start: .75rem; }
+.refined .wordmark strong { font-size: 1.47rem; letter-spacing: .075em; }
+.refined .wordmark span { margin-top: .36rem; letter-spacing: .005em; font-size: .82rem; }
+.refined .header-inner nav { justify-content: center; gap: clamp(1.1rem, 2.3vw, 2.3rem); }
+.refined .header-inner nav a { display: inline-flex; align-items: center; min-height: 46px; }
+.refined .header-chat { color: var(--accent); background: transparent; border: 1px solid #9cb0c5; }
+.refined .header-chat:hover { background: #edf2f7; filter: none; }
+.refined .header-chat svg { width: 1.12rem; height: 1.12rem; }
+.refined .site-header { border-bottom-color: #d7dfe5; }
+
+.concept-a.refined .hero {
+  --hero-inset: max(var(--gutter), calc((100% - 1260px) / 2));
+  display: grid;
+  grid-template: "copy image" minmax(clamp(540px, 44vw, 665px), auto) / minmax(0, .84fr) minmax(0, 1.16fr);
+  min-height: 0;
+  background: #edf1f4;
+}
+.concept-a.refined .hero-photo {
+  grid-area: image;
+  position: relative;
+  inset: auto;
+  z-index: 0;
+  height: 100%;
+  min-height: 0;
+}
+.concept-a.refined .hero-photo img {
+  position: absolute;
+  inset: 0;
+  object-position: 72% center;
+}
+.concept-a.refined .hero-inner {
+  grid-area: copy;
+  display: grid;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: clamp(2.5rem, 5.45vw, 6rem) clamp(1.4rem, 3.7vw, 4.25rem);
+  padding-inline-start: var(--hero-inset);
+}
+.concept-a.refined .hero-copy { background: transparent; width: 100%; padding: 0; }
+.concept-a.refined h1 {
+  max-width: 13ch;
+  font-size: clamp(3.1rem, 5.25vw, 5.5rem);
+  font-weight: 740;
+  letter-spacing: -.065em;
+  line-height: 1.02;
+}
+.concept-a.refined .hero[data-headline-layout] h1 {
+  max-width: 100%;
+  font-size: clamp(2.85rem, 4.2vw, 4.55rem);
+}
+.refined h1 span { display: block; }
+.refined .hero-intro { margin-top: 1.35rem; color: var(--muted); max-width: 34ch; font-size: clamp(1rem, 1.2vw, 1.125rem); }
+.refined .hero .actions { margin-top: 1.9rem; }
+.refined .hero-caption {
+  grid-area: image;
+  align-self: end;
+  justify-self: start;
+  z-index: 1;
+  margin: 0 0 1.5rem 1.5rem;
+  padding: .35rem .65rem;
+  background: #17232e;
+  color: #fff;
+  font-size: .86rem;
+  font-weight: 750;
+}
+.refined h2 { font-weight: 710; letter-spacing: -.05em; }
+.refined .catalog .section-heading { margin-bottom: clamp(1.6rem, 3.3vw, 3rem); }
+.refined .vehicle figure { background: #edf1f4; min-height: 0; }
+.refined .vehicle-copy { padding: 1rem .1rem .5rem; }
+.refined .vehicle details { margin-top: .55rem; }
+.refined .vehicle .eyebrow { margin-bottom: .45rem; }
+.refined .buying { background: var(--surface); border-block: 1px solid var(--line); }
+.refined .buying-grid { grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); }
+.refined .price { background: #1b2c3c; }
+.refined .promo { background: transparent; }
+.refined .promo h2 { max-width: 12ch; }
+.refined .sales-profile {
+  grid-template-columns: minmax(0, .83fr) minmax(0, 1fr);
+  gap: clamp(2rem, 7vw, 7.5rem);
+}
+.refined .profile-photo { margin: 0; }
+.refined .profile-photo-space {
+  display: grid;
+  align-content: end;
+  aspect-ratio: 1.11;
+  min-height: 220px;
+  border: 1px solid #cad3dc;
+  padding: 1.2rem;
+  background: #e5ebef;
+  color: #374d60;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.refined .profile-photo figcaption {
+  margin-top: .7rem;
+  border-top: 1px solid var(--line);
+  padding-top: .55rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.refined .profile-facts { margin: 1.25rem 0 0; border-top: 1px solid var(--line); }
+.refined .profile-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: .52rem;
+  border-bottom: 1px solid var(--line);
+  font-size: .93rem;
+}
+.refined .profile-facts dt { font-weight: 760; }
+.refined .profile-facts dd, .refined .profile-bio { color: var(--muted); }
+.refined .profile-action { margin-top: .65rem; }
+.refined .process { background: transparent; border-block: 1px solid var(--line); }
+.refined .process .steps { margin-top: clamp(1.4rem, 3vw, 2.6rem); }
+.refined .steps h3 { font-size: clamp(1.25rem, 2vw, 1.7rem); }
+.refined .article-list article:first-child img { aspect-ratio: 2.2; }
+.refined .editorial .section-heading { margin-bottom: clamp(1.1rem, 3.4vw, 3rem); }
+.refined .faq { background: #edf1f4; }
+.refined .contact { background: #1b2c3c; }
+.refined .footer .wordmark { border-color: #91a9c0; }
+.refined .floating { background: #145a3a; }
+.refined .dialog-content label { font-size: .94rem; }
+
+@media (min-width: 821px) {
+  .refined .site-header { position: sticky; top: 0; }
+  .refined section[id] { scroll-margin-top: 100px; }
+  .refined .floating { display: none; }
+}
+@media (max-width: 820px) {
+  .refined .header-inner { min-height: 72px; }
+  .refined .header-inner nav { justify-content: start; gap: .35rem 1.3rem; }
+  .concept-a.refined .hero {
+    grid-template-rows: minmax(475px, auto);
+    grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+  }
+  .concept-a.refined .hero-inner { padding-inline-end: 1.15rem; }
+  .concept-a.refined .hero-photo img { object-position: 60% center; }
+}
+@media (max-width: 620px) {
+  .refined .header-inner { min-height: 68px; }
+  .refined .wordmark strong { font-size: 1.29rem; }
+  .refined .wordmark span { font-size: .76rem; }
+  .concept-a.refined .hero {
+    grid-template: "copy" auto "image" clamp(240px, 66vw, 410px) / minmax(0, 1fr);
+  }
+  .concept-a.refined .hero-inner { padding: 2.05rem var(--gutter) 1.8rem; }
+  .concept-a.refined h1 { font-size: clamp(2.48rem, 10.55vw, 4.05rem); max-width: 15ch; }
+  .concept-a.refined .hero[data-headline-layout] h1 { font-size: clamp(2.45rem, 10.15vw, 3.85rem); }
+  .refined .hero-intro { margin-top: .95rem; }
+  .refined .catalog .section-heading > p { padding-inline-end: 2.75rem; }
+  .refined .hero .actions { margin-top: 1.15rem; gap: .55rem 1.05rem; }
+  .concept-a.refined .hero-photo img { object-position: 63% center; }
+  .refined .hero-caption { margin: 0 0 .8rem var(--gutter); font-size: .8rem; }
+  .refined .buying-grid, .refined .sales-profile { grid-template-columns: 1fr; }
+  .refined .buying-grid { width: 100%; }
+  .refined .buying-grid section { padding: 2rem var(--gutter); }
+  .refined .sales-profile { gap: 1.35rem; }
+  .refined .profile-photo-space { aspect-ratio: 1.55; min-height: 180px; }
+  .refined .profile-facts > div { gap: .65rem; }
+  .refined .contact-inner { padding-block: 2.1rem 2.3rem; }
+}
+
+.refined .brand-name { display: grid; min-inline-size: 0; }
+.refined .header-wordmark.with-emblem {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .65rem;
+}
+.refined .header-wordmark .suzuki-emblem {
+  inline-size: clamp(1.55rem, 2.6vw, 2.2rem);
+  block-size: auto;
+}
+.refined .header-wordmark .dealership-mark {
+  margin-top: .4rem;
+  max-inline-size: min(100%, 9rem);
+  max-block-size: 1.15rem;
+  inline-size: auto;
+  block-size: auto;
+  object-fit: contain;
+  object-position: left;
+}
+
+@media (min-width: 821px) {
+  .refined .header-inner nav a {
+    font-size: .97rem;
+    font-weight: 780;
+    color: #253b50;
+    padding-inline: .15rem;
+    text-underline-offset: .36em;
+  }
+}
+.concept-a.refined .hero[data-photo="front"] .hero-photo img { object-position: center 52%; }

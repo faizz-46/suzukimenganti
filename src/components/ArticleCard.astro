@@ -1,0 +1,18 @@
+---
+import type { Article } from '../lib/content';
+import { canUseImage } from '../lib/content';
+import { href, articlePath } from '../lib/paths';
+import { dateLabel } from '../lib/domain';
+import Picture from './Picture.astro';
+const { article } = Astro.props as { article: Article };
+const data = article.data;
+---
+<article class="article-card">
+  {data.cover && canUseImage(data.cover) && <a href={href(articlePath(article.id))} aria-label={data.title}><Picture image={data.cover} /></a>}
+  <div>
+    <p class="eyebrow">{data.category}</p>
+    <h3><a href={href(articlePath(article.id))}>{data.title}</a></h3>
+    <p>{data.description}</p>
+    {data.status !== 'verified' ? <small class="muted">Draf tinjauan</small> : data.published && <time datetime={data.published}>{dateLabel(data.published)}</time>}
+  </div>
+</article>

@@ -1,0 +1,25 @@
+---
+import type { Vehicle } from '../lib/content';
+import { canUseImage, minimumPrice } from '../lib/content';
+import { href, vehiclePath } from '../lib/paths';
+import { dateLabel, idr } from '../lib/domain';
+import Picture from './Picture.astro';
+import Inquiry from './Inquiry.astro';
+
+const { vehicle } = Astro.props as { vehicle: Vehicle };
+const data = vehicle.data;
+const price = minimumPrice(vehicle.id);
+---
+<article class="vehicle">
+  {data.hero && canUseImage(data.hero) && <a class="vehicle-image" href={href(vehiclePath(vehicle.id))} aria-label={`Lihat Suzuki ${data.name}`}><Picture image={data.hero} /></a>}
+  <div class="vehicle-copy">
+    <p class="eyebrow">{data.category}</p>
+    <h3><a href={href(vehiclePath(vehicle.id))}>{data.name}</a></h3>
+    <p>{data.description}</p>
+    {price && <p class="card-price">Mulai {idr(price.idr)} <small>OTR {price.region} · {dateLabel(price.effective)}</small></p>}
+    <div class="card-actions">
+      <a class="text-link" href={href(vehiclePath(vehicle.id))}>Lihat detail<span class="sr-only"> {data.name}</span></a>
+      <Inquiry intent="model" message={data.inquiry} subject={`Suzuki ${data.name}`} class="button secondary">Tanya {data.name}</Inquiry>
+    </div>
+  </div>
+</article>

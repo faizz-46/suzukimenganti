@@ -1,0 +1,37 @@
+{
+  "name": "suzuki-buana",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --import ./scripts/local-env.mjs ./node_modules/astro/bin/astro.mjs dev",
+    "build": "node --import ./scripts/local-env.mjs ./node_modules/astro/bin/astro.mjs build",
+    "preview": "node --import ./scripts/local-env.mjs ./node_modules/astro/bin/astro.mjs preview",
+    "check": "node --import ./scripts/local-env.mjs ./node_modules/astro/bin/astro.mjs check",
+    "test": "node --test tests/domain.test.mjs",
+    "cms": "node ./scripts/start-cms.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.1.14",
+    "@astrojs/react": "7.1.9",
+    "@fontsource-variable/manrope": "5.3.0",
+    "@keystatic/astro": "6.0.0",
+    "@keystatic/core": "0.6.10",
+    "@markdoc/markdoc": "0.4.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "astro": "7.4.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

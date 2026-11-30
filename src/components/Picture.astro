@@ -1,0 +1,10 @@
+---
+import { href } from '../lib/paths';
+interface Props {
+  image: { src: string; alt: string; width: number; height: number };
+  class?: string;
+  eager?: boolean;
+}
+const { image, class: classes, eager = false } = Astro.props;
+---
+<img src={href(image.src)} width={image.width} height={image.height} alt={image.alt} class={classes} loading={eager ? 'eager' : 'lazy'} decoding="async" />

@@ -1,0 +1,16 @@
+{
+  "title": "Contoh format kampanye Suzuki",
+  "description": "Pratinjau tata letak kampanye. Penawaran, tanggal berlaku, dan syarat akan ditambahkan setelah diverifikasi.",
+  "status": "draft",
+  "vehicleIds": [
+    "fronx"
+  ],
+  "artwork": {
+    "src": "/media/review/hero.webp",
+    "mobileSrc": "/media/review/hero-800.webp",
+    "alt": "Suzuki Fronx dalam foto referensi",
+    "width": 1600,
+    "height": 682,
+    "rights": "reference"
+  }
+}

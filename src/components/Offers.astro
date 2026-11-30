@@ -1,0 +1,30 @@
+---
+import { activePromotions, homepage as settings, launch, promotions } from '../lib/content';
+import { href } from '../lib/paths';
+import PromotionCard from './PromotionCard.astro';
+import Inquiry from './Inquiry.astro';
+const { homepage = false } = Astro.props;
+const active = homepage ? [activePromotions.find(item => item.id === settings.featuredPromotion) ?? activePromotions[0]].filter(item => item !== undefined) : activePromotions;
+const draft = promotions.find(item => item.data.status !== 'verified');
+---
+<div class="offers" data-offers>
+  {active.map(promotion => <PromotionCard promotion={promotion} active />)}
+  <div class="offer-empty" data-offer-empty hidden={active.length > 0}>
+    {!launch && draft?.data.artwork && <div class="offer-image">
+      <picture>
+        {draft.data.artwork.mobileSrc && <source srcset={href(draft.data.artwork.mobileSrc)} media="(max-width: 640px)" />}
+        <img src={href(draft.data.artwork.src)} width={draft.data.artwork.width} height={draft.data.artwork.height} alt={draft.data.artwork.alt} loading="lazy" />
+      </picture>
+      <span>Foto referensi</span>
+    </div>}
+    <div class="campaign-body">
+      <p class="eyebrow">Penawaran Suzuki</p>
+      <h2>Informasi promo terbaru.</h2>
+      <p>Penawaran terverifikasi belum tersedia. Tanyakan program yang sesuai dengan model yang Anda minati.</p>
+      <div class="actions">
+        {homepage ? <a href={href('/promo/')} class="button">Lihat halaman promo</a> : <Inquiry intent="promotion">Tanya penawaran</Inquiry>}
+        {!homepage && !launch && draft && <a href={href(`/promo/${draft.id}/`)} class="text-link">Lihat contoh kampanye</a>}
+      </div>
+    </div>
+  </div>
+</div>

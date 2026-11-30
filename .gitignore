@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+dist-gallery/
+dist-launch/
+npm-cache/
+.env
+.env.*

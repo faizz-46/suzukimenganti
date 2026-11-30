@@ -1,0 +1,18 @@
+---
+import { canUseImage, type Promotion } from '../lib/content';
+import { dateLabel } from '../lib/domain';
+import { href, promotionPath } from '../lib/paths';
+import Picture from './Picture.astro';
+const { promotion, active = false } = Astro.props as { promotion: Promotion; active?: boolean };
+const data = promotion.data;
+---
+<article class="campaign" data-active-offer={active ? '' : undefined} data-starts={data.starts} data-expires={data.expires}>
+  {data.artwork && canUseImage(data.artwork) && <Picture image={data.artwork} />}
+  <div class="campaign-body">
+    <p class="eyebrow">{active ? 'Penawaran Suzuki' : 'Contoh kampanye'}</p>
+    <h3><a href={href(promotionPath(promotion.id))}>{data.title}</a></h3>
+    <p>{data.description}</p>
+    {active && data.expires && <p>Berlaku sampai <time datetime={data.expires}>{dateLabel(data.expires)}</time></p>}
+    <a class="text-link" href={href(promotionPath(promotion.id))}>Lihat {active ? 'penawaran' : 'contoh kampanye'}</a>
+  </div>
+</article>

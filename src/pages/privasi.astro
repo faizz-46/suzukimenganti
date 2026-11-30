@@ -1,0 +1,14 @@
+---
+import Layout from '../components/Layout.astro';
+import { launch } from '../lib/content';
+import { href } from '../lib/paths';
+---
+<Layout title="Kebijakan Privasi" description="Ketahui cara situs ini menangani simulasi kredit, draf WhatsApp dan tautan ke layanan lain." path="/privasi/" crumbs={[{label:'Privasi'}]}>
+  <header class="shell page-intro"><h1>Kebijakan privasi</h1>{!launch && <p class="review-note">Teks ini menjelaskan cara kerja pratinjau. Detail pengelola dan kontak privasi menunggu peninjauan sebelum publikasi.</p>}</header>
+  <div class="shell article-body section-page">
+    <section><h2>Simulasi dan draf pesan</h2><p>Angka dalam kalkulator diproses di peramban. Situs ini tidak mengirim isian kalkulator ke server, menyimpan draf pesan, atau mengirim pesan secara otomatis.</p></section>
+    <section><h2>WhatsApp dan tautan eksternal</h2><p>Jika tautan WhatsApp tersedia dan Anda membukanya, WhatsApp menerima teks draf melalui tautan tersebut. Layanan tujuan memiliki kebijakan privasinya sendiri. Hindari memasukkan data identitas atau dokumen ke dalam draf.</p></section>
+    <section><h2>Konfigurasi analitik</h2><p>Situs ini belum mengirim peristiwa analitik kepada penyedia eksternal. Pengelola hosting dapat memproses log akses sesuai konfigurasi layanannya.</p></section>
+    <section><h2>Pertanyaan privasi</h2><p>Gunakan <a class="text-link" href={href('/kontak/')}>halaman kontak</a> untuk menanyakan cara menghubungi pengelola situs.</p></section>
+  </div>
+</Layout>
