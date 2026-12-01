@@ -1,0 +1,1 @@
+ALTER TABLE `article_categories` ADD `updated_at` text DEFAULT '' NOT NULL;

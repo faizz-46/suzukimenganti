@@ -185,7 +185,22 @@
 .rich-article ol { list-style: decimal; }
 .rich-article a { color: var(--site-accent, #123e68); text-decoration: underline; text-underline-offset: .18em; }
 .rich-article table { display: block; overflow: auto; }
+.rich-article .rich-table { max-width: 100%; overflow-x: auto; }
+.rich-article .rich-table table { display: table; border-collapse: collapse; min-width: 100%; }
+.rich-article :is(th, td) { padding: .5rem .75rem; border: 1px solid #c9d2da; text-align: left; vertical-align: top; }
+.rich-article :is(th, td) > p { margin: 0; }
+.rich-article th { background: #eef2f5; font-weight: 700; }
+.rich-article blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 4px solid #c9d2da; }
+.rich-article hr { border: 0; border-top: 1px solid #c9d2da; }
+.rich-article figure { margin-inline: 0; }
 .rich-article img { max-width: 100%; height: auto; }
+.rich-article :is(h2, h3, h4) { scroll-margin-top: 5rem; }
+.article-toc { margin-block: 1rem 2rem; padding: 1rem 1.25rem; border: 1px solid #c9d2da; border-radius: .5rem; background: #f6f8fa; }
+.article-toc h2 { font-size: 1.1rem !important; margin: 0 0 .5rem; }
+.article-toc ol { margin: 0; padding-inline-start: 1.2rem; list-style: decimal; }
+.article-toc li { margin-block: .35rem; }
+.article-toc li.toc-h3 { margin-inline-start: 1rem; list-style: circle; }
+.article-toc a { color: var(--site-accent, #123e68); text-decoration: underline; text-underline-offset: .18em; }
 .article-cover + figcaption { padding-top: .5rem; font-size: .875rem; }
 .credit-price-hint, #credit-disclaimer { font-size: .875rem; margin-block: .7rem 1rem; }
 .credit-price-hint { min-height: 2.7em; }

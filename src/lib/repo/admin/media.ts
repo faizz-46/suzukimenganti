@@ -43,6 +43,15 @@ async function usage(id?: number): Promise<Map<number, number>> {
     const stmt = env.DB.prepare(`SELECT ${column} AS id, COUNT(*) AS n FROM ${table} WHERE ${where} GROUP BY ${column}`);
     return id == null ? stmt : stmt.bind(id);
   });
+  // Images inside article bodies (src "/media/img/<id>/<width>.webp", see src/lib/richtext.ts).
+  const inline = env.DB.prepare(
+    `SELECT mid AS id, COUNT(DISTINCT aid) AS n FROM (
+       SELECT a.id AS aid, CAST(substr(t.value, 12, instr(substr(t.value, 12), '/') - 1) AS INTEGER) AS mid
+       FROM articles a, json_tree(a.body_json) t
+       WHERE a.body_json IS NOT NULL AND json_valid(a.body_json) AND t.key = 'src' AND t.type = 'text' AND t.value LIKE '/media/img/%'
+     )${id == null ? '' : ' WHERE mid = ?'} GROUP BY mid`,
+  );
+  stmts.push(id == null ? inline : inline.bind(id));
   const out = new Map<number, number>();
   for (const res of await env.DB.batch<{ id: number; n: number }>(stmts)) {
     for (const r of res.results) out.set(r.id, (out.get(r.id) ?? 0) + r.n);
@@ -50,7 +59,7 @@ async function usage(id?: number): Promise<Map<number, number>> {
   return out;
 }
 
-/** How many places (model hero/brochure/gallery, colours, features, articles, promotions) use this media. */
+/** How many places (model hero/brochure/gallery, colours, features, article covers and bodies, promotions) use this media. */
 export async function mediaUses(id: number): Promise<number> {
   return (await usage(id)).get(id) ?? 0;
 }

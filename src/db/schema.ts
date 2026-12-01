@@ -176,6 +176,8 @@ export const articleCategories = sqliteTable('article_categories', {
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
   sort: integer('sort').notNull().default(0),
+  /** Added later (ALTER TABLE needs a constant default); the admin repository always sets it. */
+  updatedAt: text('updated_at').notNull().default(''),
 });
 
 export const articles = sqliteTable('articles', {

@@ -10,6 +10,7 @@ import { getDb } from '../db';
 import { jakartaDay, offerState } from '../domain';
 import { selectActivePrices, startingPrice as cheapest, type PriceRecord } from '../pricing';
 import { imageVisible, isPublic } from '../publish';
+import { extractToc, parseRichTextDoc, renderRichText, richTextImageIds, type TocItem } from '../richtext';
 
 // ---------------------------------------------------------------- settings (Phase 05 JSON shapes)
 
@@ -369,7 +370,7 @@ export async function listArticleCategories(): Promise<{ id: number; slug: strin
 }
 
 export type ArticlePage = ArticleSummary & {
-  bodyHtml: string; author: string | null; seoTitle: string | null; metaDescription: string | null; inquiry: string | null;
+  bodyHtml: string; toc: TocItem[]; author: string | null; seoTitle: string | null; metaDescription: string | null; inquiry: string | null;
   sources: { url: string; label: string }[]; social?: Img;
   relatedModels: { slug: string; name: string }[]; relatedArticles: ArticleSummary[];
 };
@@ -388,8 +389,18 @@ export async function getArticle(slug: string, { today, preview }: { today: stri
       db.select({ id: articleLinks.relatedId }).from(articleLinks).where(eq(articleLinks.articleId, summary.id)))] }),
   ]);
   const social = row.socialMediaId == null ? undefined : toImg((await loadMedia([row.socialMediaId])).get(row.socialMediaId), preview);
+  const parsed = row.bodyJson ? parseRichTextDoc(row.bodyJson) : null;
+  const body = parsed?.ok ? parsed.doc : null;
+  let bodyHtml = row.bodyHtml ?? '';
+  // Inline images: the public page shows only approved media (previews also show reference media).
+  const imageIds = body ? richTextImageIds(body) : [];
+  if (body && imageIds.length) {
+    const found = await loadMedia(imageIds);
+    const visible = (id: number) => { const m = found.get(id); return !!m && m.kind === 'image' && imageVisible(m, preview); };
+    if (!imageIds.every(visible)) bodyHtml = renderRichText(body, { imageAllowed: visible });
+  }
   return {
-    ...summary, bodyHtml: row.bodyHtml ?? '', author: row.author, seoTitle: row.seoTitle, metaDescription: row.metaDescription,
+    ...summary, bodyHtml, toc: body ? extractToc(body) : [], author: row.author, seoTitle: row.seoTitle, metaDescription: row.metaDescription,
     inquiry: row.inquiry, sources: row.sources ?? [], ...(social ? { social } : {}), relatedModels: modelRows, relatedArticles: related,
   };
 }

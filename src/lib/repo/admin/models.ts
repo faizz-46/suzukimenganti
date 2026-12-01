@@ -5,13 +5,14 @@ import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { getDb } from '../../db';
-import { categories, colours, media, modelFeatures, modelMedia, models, prices, redirects, specRows, variants } from '../../../db/schema';
-import { assertFresh, ConflictError } from '../../forms';
+import { categories, colours, media, modelFeatures, modelMedia, models, prices, specRows, variants } from '../../../db/schema';
+import { assertFresh } from '../../forms';
 import { bumpContentVersion } from '../public';
 import {
   checkbox, httpUrl, intField, optDate, optHexColour, hexColour, optId, optText, reqId, rowsField, slugField, slugify,
   statusField, stringList, text, nextTimestamp, SLUG_RE, SLUG_MESSAGE, SLUG_TAKEN, ValidationError, type Status,
 } from './common';
+import { checkMedia, commitGuarded, MEDIA_MISSING, redirectStatements, toStmt, type Query } from './guarded';
 
 export type ModelRow = typeof models.$inferSelect;
 export type FeatureKind = 'safety' | 'engine' | 'accessory';
@@ -23,7 +24,6 @@ export const PRICE_BLOCK = (n: number) => `Tipe ini masih dipakai oleh ${n} harg
 export const COLOUR_BLOCK = (n: number) => `Tipe ini masih dipakai oleh ${n} warna. Ubah pilihan warnanya terlebih dahulu.`;
 const NOT_FOUND = 'Mobil tidak ditemukan.';
 const UNKNOWN_CODE = 'Pilih tipe yang ada di mobil ini.';
-const MEDIA_MISSING = 'Pilih file yang tersedia.';
 
 // ---------------------------------------------------------------- form schemas (one per editor tab)
 
@@ -179,41 +179,23 @@ export async function getModelEditor(id: number): Promise<ModelEditor | null> {
 
 export type MediaOption = {
   id: number; key: string; kind: 'image' | 'pdf'; alt: string; rights: 'reference' | 'approved'; widths: number[] | null; fileName: string | null;
+  width: number | null; height: number | null;
 };
 
 /** Existing media for the pickers (see src/components/admin/MediaField.astro), oldest first. */
 export async function listMediaOptions(): Promise<MediaOption[]> {
   const rows = await getDb().select({
     id: media.id, key: media.key, kind: media.kind, alt: media.alt, rights: media.rights, widths: media.widths, fileName: media.fileName,
+    width: media.width, height: media.height,
   }).from(media).orderBy(asc(media.id));
   return rows.filter((r) => /^(?:img|pdf)\/\d+\/$/.test(r.key)); // skip unfinished uploads
 }
 
 // ---------------------------------------------------------------- helpers
 
-type Query = { toSQL(): { sql: string; params: unknown[] } };
-const toStmt = (q: Query) => {
-  const { sql: text, params } = q.toSQL();
-  return env.DB.prepare(text).bind(...params);
-};
-
-/**
- * Runs `claim` (a guarded UPDATE that moves models.updated_at from `old` to `next`) and the follow-up
- * statements in ONE D1 batch, i.e. one transaction. The second statement aborts the batch (json() of
- * an invalid string raises an error) unless the claim really happened, so a save that lost the race
- * changes nothing; a failing follow-up also rolls the claim back. Exported for tests.
- */
-export async function commitClaimed(modelId: number, old: string, next: string, claim: D1PreparedStatement, follow: Query[]): Promise<void> {
-  const guard = env.DB.prepare(
-    "SELECT json(CASE WHEN EXISTS (SELECT 1 FROM models WHERE id = ? AND updated_at = ?) THEN '1' ELSE 'konflik' END) AS ok",
-  ).bind(modelId, next);
-  try {
-    await env.DB.batch([claim, guard, ...follow.map(toStmt)]);
-  } catch (e) {
-    const now = await env.DB.prepare('SELECT updated_at AS u FROM models WHERE id = ?').bind(modelId).first<{ u: string }>();
-    if (now?.u !== old) throw new ConflictError();
-    throw e;
-  }
+/** Claim + follow-ups in one guarded batch (see guarded.ts). Exported for tests. */
+export function commitClaimed(modelId: number, old: string, next: string, claim: D1PreparedStatement, follow: Query[]): Promise<void> {
+  return commitGuarded('models', modelId, old, next, claim, follow);
 }
 
 /** Checks the submitted updated_at, then commits `follow` together with the claim on the parent model. */
@@ -225,15 +207,6 @@ async function saveClaimed(modelId: number, submitted: string | null | undefined
   const claim = env.DB.prepare('UPDATE models SET updated_at = ? WHERE id = ? AND updated_at = ?').bind(next, modelId, row.u);
   await commitClaimed(modelId, row.u, next, claim, follow);
   return next;
-}
-
-async function checkMedia(fields: Record<string, number | null | undefined>, kind: 'image' | 'pdf'): Promise<void> {
-  const ids = [...new Set(Object.values(fields).filter((v): v is number => typeof v === 'number'))];
-  if (!ids.length) return;
-  const found = new Set((await getDb().select({ id: media.id }).from(media).where(and(inArray(media.id, ids), eq(media.kind, kind)))).map((r) => r.id));
-  const errors: Record<string, string> = {};
-  for (const [field, id] of Object.entries(fields)) if (typeof id === 'number' && !found.has(id)) errors[field] = MEDIA_MISSING;
-  if (Object.keys(errors).length) throw new ValidationError(errors);
 }
 
 const rowKey = (prefix: string, row: Indexed, i: number, field: string) => `${prefix}.${row.index ?? i}.${field}`;
@@ -252,23 +225,10 @@ function checkCodes(rows: ({ variantCodes: string[] | null } & Indexed)[], codes
 }
 
 const vehiclePath = (slug: string) => `/mobil/${slug}/`;
-const slashed = (p: string) => (p.endsWith('/') ? p : `${p}/`);
 
 /** Redirect bookkeeping for a slug change (or a new slug taking over a path). */
-function redirectStatements(oldSlug: string | null, newSlug: string, published: boolean) {
-  const db = getDb();
-  const to = slashed(vehiclePath(newSlug));
-  // A live slug must never be shadowed by (or loop through) a redirect.
-  const stmts: Query[] = [db.delete(redirects).where(eq(redirects.fromPath, to))];
-  if (oldSlug && oldSlug !== newSlug && published) {
-    const from = slashed(vehiclePath(oldSlug));
-    stmts.push(
-      db.update(redirects).set({ toPath: to }).where(eq(redirects.toPath, from)),
-      db.insert(redirects).values({ fromPath: from, toPath: to }).onConflictDoUpdate({ target: redirects.fromPath, set: { toPath: to } }),
-    );
-  }
-  return stmts;
-}
+const slugRedirects = (oldSlug: string | null, newSlug: string, published: boolean) =>
+  redirectStatements(oldSlug ? vehiclePath(oldSlug) : null, vehiclePath(newSlug), published);
 
 // ---------------------------------------------------------------- writes
 
@@ -322,7 +282,7 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
   if (current) {
     const modelId = current.id;
     const follow: Query[] = [];
-    if (slug !== undefined && slug !== current.slug) follow.push(...redirectStatements(current.slug, slug, current.status === 'published'));
+    if (slug !== undefined && slug !== current.slug) follow.push(...slugRedirects(current.slug, slug, current.status === 'published'));
     if (gallery) {
       follow.push(db.delete(modelMedia).where(eq(modelMedia.modelId, modelId)));
       for (const g of gallery) follow.push(db.insert(modelMedia).values({ modelId, mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort }));
@@ -335,7 +295,7 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
   }
   const [inserted] = await db.batch([
     db.insert(models).values({ status: 'draft', ...values } as typeof models.$inferInsert).returning({ id: models.id }),
-    ...redirectStatements(null, slug!, false),
+    ...slugRedirects(null, slug!, false),
   ] as [any, ...any[]]);
   await bumpContentVersion();
   return { id: (inserted as { id: number }[])[0].id, updatedAt: next };

@@ -6,11 +6,11 @@
 //   surrounding form never submits them. Without JS the box is replaced by a short notice.
 // Pages using it must import 'src/admin/upload' in a <script>.
 import { previewUrl } from '../../lib/repo/admin/media';
-import { RIGHTS, RIGHTS_LABEL } from '../../lib/media-rules';
+import { inlineImage, RIGHTS, RIGHTS_LABEL } from '../../lib/media-rules';
 
 export type MediaFieldOption = {
   id: number; key: string; kind: 'image' | 'pdf'; alt: string; rights: 'reference' | 'approved';
-  widths: number[] | null; fileName: string | null;
+  widths: number[] | null; fileName: string | null; width?: number | null; height?: number | null;
 };
 interface Props {
   label: string;
@@ -40,6 +40,11 @@ const pdf = kind === 'pdf';
 const preview = selected ? previewUrl(selected) : null;
 const noun = pdf ? 'brosur' : 'foto';
 const errorId = `${id}-error`;
+/** data-* used by the article editor to insert the photo into the body (src/admin/editor.ts). */
+const insertData = (o: MediaFieldOption) => {
+  const img = o.kind === 'image' ? inlineImage({ key: o.key, widths: o.widths, width: o.width ?? null, height: o.height ?? null }) : null;
+  return img ? { 'data-src': img.src, 'data-width': img.width ?? undefined, 'data-height': img.height ?? undefined, 'data-alt': o.alt } : {};
+};
 ---
 <div class:list={['media-field', { compact }]} data-media-field data-kind={kind} data-after-upload={afterUpload}>
   {name && <>
@@ -52,7 +57,7 @@ const errorId = `${id}-error`;
     </div>
     <select id={id} name={name} data-media-select aria-invalid={error ? 'true' : undefined} aria-describedby={error ? errorId : undefined}>
       <option value="">{emptyLabel}</option>
-      {choices.map(o => <option value={o.id} selected={String(o.id) === current} data-preview={previewUrl(o) ?? undefined}>{optionLabel(o)}</option>)}
+      {choices.map(o => <option value={o.id} selected={String(o.id) === current} data-preview={previewUrl(o) ?? undefined} {...insertData(o)}>{optionLabel(o)}</option>)}
       {current && !selected && <option value={current} selected>#{current}</option>}
     </select>
     {error && <p class="field-error" id={errorId}>{error}</p>}

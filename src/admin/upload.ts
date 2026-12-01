@@ -1,7 +1,7 @@
 // Admin-only: uploads to POST /api/admin/media and the behaviour of <MediaField> (src/components/admin/MediaField.astro).
 // Photos are resized to WebP here (src/admin/resize.ts); nothing is sent when a photo cannot be used.
 import type { ImageUploadResult, PdfUploadResult } from '../lib/repo/admin/media';
-import { MAX_PDF_BYTES, MSG, type Rights } from '../lib/media-rules';
+import { inlineImage, MAX_PDF_BYTES, MSG, type Rights } from '../lib/media-rules';
 import { decodeImage, resizeToWebp } from './resize';
 
 export const MEDIA_API = '/api/admin/media';
@@ -100,11 +100,12 @@ async function onFileChosen(field: HTMLElement, input: HTMLInputElement) {
 }
 
 /** Adds the new media to every picker of the same kind, selects it in this field. */
-function addOption(field: HTMLElement, id: number, label: string, preview: string) {
+function addOption(field: HTMLElement, id: number, label: string, preview: string, data: Record<string, string> = {}) {
   for (const select of document.querySelectorAll<HTMLSelectElement>(`[data-media-field][data-kind="${field.dataset.kind}"] select[data-media-select]`)) {
     if ([...select.options].some((o) => o.value === String(id))) continue;
     const option = new Option(label, String(id));
     option.dataset.preview = preview;
+    Object.assign(option.dataset, data);
     select.add(option);
   }
   const own = q<HTMLSelectElement>(field, 'select[data-media-select]');
@@ -124,19 +125,22 @@ async function upload(field: HTMLElement, button: HTMLButtonElement) {
   message(field, '', pdf ? 'Mengunggah…' : 'Memproses dan mengunggah foto…');
   try {
     let id: number, preview: string;
+    const data: Record<string, string> = {};
     if (pdf) {
       const r = await uploadPdf(file, { alt, rights });
       id = r.id; preview = r.url;
     } else {
       const r = await uploadImage(file, { alt, rights });
       id = r.id; preview = `/media/${r.key}${r.widths[0]}.webp`;
+      const img = inlineImage({ key: r.key, widths: r.widths, width: r.width, height: r.height });
+      if (img) Object.assign(data, { src: img.src, alt, ...(img.width && img.height ? { width: String(img.width), height: String(img.height) } : {}) });
     }
     if (field.dataset.afterUpload === 'reload') {
       location.assign(`${location.pathname}?diunggah=${id}#media-${id}`);
       return;
     }
     const label = `#${id} ${alt || file.name} (${rights === 'approved' ? 'disetujui' : 'referensi'})`;
-    addOption(field, id, label, preview);
+    addOption(field, id, label, preview, data);
     setPreview(field, preview, pdf ? 'pdf' : 'image');
     if (fileInput) fileInput.value = '';
     if (altInput) altInput.value = '';

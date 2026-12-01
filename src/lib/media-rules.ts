@@ -38,3 +38,18 @@ export function pdfFileName(original: string): string {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
   return `${base || 'brosur'}.pdf`;
 }
+
+/** Width used for a photo inside an article body (src/lib/richtext.ts accepts /media/img/<id>/<w>.webp). */
+export const INLINE_IMAGE_WIDTH = 960;
+
+/** The variant to insert into an article body: the largest width ≤ 960 (else the smallest), with its size. */
+export function inlineImage(m: { key: string; widths: number[] | null; width: number | null; height: number | null }):
+  { src: string; width: number | null; height: number | null } | null {
+  const widths = [...(m.widths ?? [])].filter((w) => Number.isInteger(w) && w > 0).sort((a, b) => a - b);
+  if (!widths.length || !/^img\/\d+\/$/.test(m.key)) return null;
+  const w = [...widths].reverse().find((x) => x <= INLINE_IMAGE_WIDTH) ?? widths[0];
+  const largest = widths[widths.length - 1];
+  const fullW = m.width ?? largest;
+  const height = m.height ? Math.round((m.height * w) / fullW) : null;
+  return { src: `/media/${m.key}${w}.webp`, width: w, height };
+}

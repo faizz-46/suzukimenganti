@@ -1,5 +1,6 @@
 // Pure conversion: Phase 05 content JSON -> row objects + SQL statements.
 // No fs / child_process so it can run in the workers test pool.
+import { renderRichText } from '../src/lib/richtext.ts';
 
 export const slugify = (s) =>
   String(s)
@@ -25,7 +26,6 @@ const hexFor = (name) => {
   return hit ? hit[1] : FALLBACK_HEX;
 };
 
-const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ---- Markdoc (headings, paragraphs, lists, links) -> ProseMirror / HTML ----
 function inline(text) {
@@ -76,28 +76,8 @@ export function markdownToDoc(md) {
   return { type: 'doc', content };
 }
 
-const renderInline = (nodes = []) =>
-  nodes
-    .map((n) => {
-      const link = n.marks && n.marks.find((k) => k.type === 'link');
-      return link ? `<a href="${esc(link.attrs.href)}">${esc(n.text)}</a>` : esc(n.text);
-    })
-    .join('');
-
-// Simple escaped renderer; a later task re-renders body_html with the real renderer.
-export function docToHtml(doc) {
-  const block = (n) => {
-    switch (n.type) {
-      case 'heading': return `<h${n.attrs.level}>${renderInline(n.content)}</h${n.attrs.level}>`;
-      case 'paragraph': return `<p>${renderInline(n.content)}</p>`;
-      case 'bulletList': return `<ul>${n.content.map(block).join('')}</ul>`;
-      case 'orderedList': return `<ol>${n.content.map(block).join('')}</ol>`;
-      case 'listItem': return `<li>${n.content.map((c) => (c.type === 'paragraph' ? renderInline(c.content) : block(c))).join('')}</li>`;
-      default: return '';
-    }
-  };
-  return doc.content.map(block).join('\n');
-}
+/** body_html for the seed: the same allowlist renderer the admin uses on save. */
+export const docToHtml = (doc) => renderRichText(doc);
 
 // ---- SQL helpers ----
 const lit = (v) => {
