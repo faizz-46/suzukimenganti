@@ -47,6 +47,16 @@ describe('renderRichText', () => {
     expect(html).toContain('id="bagian"');
   });
 
+  it('keeps heading ids unique and linear for many equal headings', () => {
+    const html = renderRichText(doc(h(2, 'A'), h(2, 'A-2'), h(2, 'A'), h(2, 'A')));
+    expect([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1])).toEqual(['a', 'a-2', 'a-3', 'a-4']);
+    const many = doc(...Array.from({ length: 5000 }, () => h(2, 'a')));
+    const t0 = Date.now();
+    const toc = extractToc(many);
+    expect(new Set(toc.map((x) => x.id)).size).toBe(5000);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+
   it('drops an image with an external src, keeps an uploaded one', () => {
     const ext = renderRichText(doc({ type: 'image', attrs: { src: 'https://evil.example/a.webp', alt: 'x' } }));
     expect(ext).not.toContain('<img');
@@ -62,6 +72,21 @@ describe('renderRichText', () => {
     const html = renderRichText(d, { imageAllowed: (id) => id === 4 });
     expect(html).not.toContain('/media/img/3/');
     expect(html).toContain('/media/img/4/');
+  });
+
+  it('lists every image it renders, even deep inside nested tables', () => {
+    let inner: JSONContent = p({ type: 'image', attrs: { src: '/media/img/7/960.webp', alt: 'x' } });
+    for (let i = 0; i < 13; i++) inner = { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [inner] }] }] };
+    const d = doc(inner);
+    expect(parseRichTextDoc(JSON.stringify(d)).ok).toBe(true);
+    expect(renderRichText(d)).toContain('/media/img/7/960.webp');
+    expect(richTextImageIds(d)).toEqual([7]);
+    expect(renderRichText(d, { imageAllowed: () => false })).not.toContain('<img');
+    // Too deep to render → not listed either.
+    let deeper: JSONContent = { type: 'image', attrs: { src: '/media/img/8/960.webp', alt: '' } };
+    for (let i = 0; i < 60; i++) deeper = { type: 'blockquote', content: [deeper] };
+    expect(renderRichText(doc(deeper))).not.toContain('<img');
+    expect(richTextImageIds(doc(deeper))).toEqual([]);
   });
 
   it('renders a table with header cells', () => {

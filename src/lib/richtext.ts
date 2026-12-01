@@ -60,12 +60,16 @@ function plainText(n: JSONContent, depth = 0): string {
   return children(n).map((c) => plainText(c, depth + 1)).join('');
 }
 
-type Ctx = { used: Set<string>; toc: TocItem[]; opts: RenderOptions };
+/** One render pass: HTML, TOC entries and the media ids of the images it reaches (so they can never diverge). */
+type Ctx = { used: Set<string>; next: Map<string, number>; toc: TocItem[]; images: number[]; opts: RenderOptions };
 
 function uniqueId(ctx: Ctx, text: string): string {
   const base = headingSlug(text);
   let id = base;
-  for (let n = 2; ctx.used.has(id); n++) id = `${base}-${n}`;
+  // Resume from the last suffix used for this base, so many equal headings stay linear.
+  let n = ctx.next.get(base) ?? 2;
+  while (ctx.used.has(id)) id = `${base}-${n++}`;
+  ctx.next.set(base, n);
   ctx.used.add(id);
   return id;
 }
@@ -89,7 +93,9 @@ function renderText(n: JSONContent): string {
 function renderImage(n: JSONContent, ctx: Ctx): string {
   const src = attr(n, 'src');
   const m = typeof src === 'string' ? IMAGE_SRC_RE.exec(src) : null;
-  if (!m || (ctx.opts.imageAllowed && !ctx.opts.imageAllowed(Number(m[1])))) return '';
+  if (!m) return '';
+  ctx.images.push(Number(m[1]));
+  if (ctx.opts.imageAllowed && !ctx.opts.imageAllowed(Number(m[1]))) return '';
   const alt = attr(n, 'alt');
   const width = smallInt(attr(n, 'width'), 1, 10000);
   const height = smallInt(attr(n, 'height'), 1, 10000);
@@ -169,10 +175,10 @@ function renderBlocks(nodes: JSONContent[], ctx: Ctx, depth: number): string {
   return nodes.map((n) => renderBlock(n, ctx, depth)).join('');
 }
 
-function render(doc: JSONContent, opts: RenderOptions): { html: string; toc: TocItem[] } {
-  const ctx: Ctx = { used: new Set(), toc: [], opts };
-  if (!isNode(doc)) return { html: '', toc: [] };
-  return { html: renderBlocks(children(doc), ctx, 0), toc: ctx.toc };
+function render(doc: JSONContent, opts: RenderOptions): { html: string; toc: TocItem[]; images: number[] } {
+  const ctx: Ctx = { used: new Set(), next: new Map(), toc: [], images: [], opts };
+  if (!isNode(doc)) return { html: '', toc: [], images: [] };
+  return { html: renderBlocks(children(doc), ctx, 0), toc: ctx.toc, images: ctx.images };
 }
 
 /** Allowlisted HTML for an editor document. All text is escaped; headings H2–H4 get unique ids. */
@@ -185,20 +191,12 @@ export function extractToc(doc: JSONContent): TocItem[] {
   return render(doc, {}).toc;
 }
 
-/** Media ids of the uploaded images in a document, in order. */
+/**
+ * Media ids of every uploaded image the renderer reaches, in order (before any `imageAllowed` filter).
+ * Collected in the same pass as renderRichText, so an image that can be rendered is always listed.
+ */
 export function richTextImageIds(doc: JSONContent): number[] {
-  const ids: number[] = [];
-  const walk = (n: JSONContent, depth: number) => {
-    if (depth > MAX_DEPTH) return;
-    if (n.type === 'image') {
-      const src = attr(n, 'src');
-      const m = typeof src === 'string' ? IMAGE_SRC_RE.exec(src) : null;
-      if (m) ids.push(Number(m[1]));
-    }
-    children(n).forEach((c) => walk(c, depth + 1));
-  };
-  if (isNode(doc)) walk(doc, 0);
-  return ids;
+  return render(doc, {}).images;
 }
 
 function depthOk(v: unknown, depth: number): boolean {

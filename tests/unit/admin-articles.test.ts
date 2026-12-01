@@ -139,6 +139,20 @@ describe('inline images', () => {
       .rejects.toMatchObject({ errors: { body_json: 'Foto di isi artikel tidak ditemukan. Pilih foto dari Media.' } });
   });
 
+  it('an image inside nested tables is checked on save and hidden publicly unless approved', async () => {
+    const nested = (src: string) => {
+      let inner: Record<string, unknown> = { type: 'paragraph', content: [{ type: 'image', attrs: { src, alt: 'x' } }] };
+      for (let i = 0; i < 13; i++) inner = { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [inner] }] }] };
+      return { type: 'doc', content: [inner] };
+    };
+    await expect(saveArticle({ title: 'C', body: nested('/media/img/9999/960.webp') }, null))
+      .rejects.toMatchObject({ errors: { body_json: 'Foto di isi artikel tidak ditemukan. Pilih foto dari Media.' } });
+    await run("UPDATE media SET rights = 'reference' WHERE id = 2");
+    await newArticle({ status: 'published', publishedOn: TODAY, body: nested('/media/img/2/960.webp') });
+    expect((await getArticle('panduan-servis', { today: TODAY, preview: false }))!.bodyHtml).not.toContain('<img');
+    expect((await getArticle('panduan-servis', { today: TODAY, preview: true }))!.bodyHtml).toContain('/media/img/2/960.webp');
+  });
+
   it('the public page shows only approved inline images (preview shows reference ones)', async () => {
     await run("UPDATE media SET rights = 'reference' WHERE id = 2");
     await newArticle({ status: 'published', publishedOn: TODAY, body: withImage('/media/img/2/960.webp') });
