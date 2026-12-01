@@ -14,7 +14,7 @@ declare namespace App {
   interface Locals {
     /** Admin of a valid `sb_session` (set by src/middleware.ts), or undefined. */
     admin?: import('./lib/auth/session').SessionAdmin;
-    /** Preview (drafts + reference images). Always false until preview is wired to sessions. */
+    /** Preview (drafts + reference images): a logged-in admin with `?pratinjau=1`. */
     preview: boolean;
     /** True only on the canonical domain with indexing switched on. */
     indexable: boolean;

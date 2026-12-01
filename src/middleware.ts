@@ -46,7 +46,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } else {
     locals.admin = undefined;
   }
-  locals.preview = false;
+  // Preview (drafts, reference images) only for a logged-in admin who asks for it with ?pratinjau=1.
+  locals.preview = !!locals.admin && url.searchParams.get('pratinjau') === '1';
 
   const guard = adminGuard(url, locals.admin);
   let response: Response;

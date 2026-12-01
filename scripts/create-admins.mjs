@@ -28,7 +28,7 @@ const input = join(secrets, 'admins.json');
 if (!existsSync(input)) fail('File .secrets/admins.json tidak ditemukan.');
 let admins;
 try {
-  admins = validateAdmins(JSON.parse(readFileSync(input, 'utf8')));
+  admins = validateAdmins(JSON.parse(readFileSync(input, 'utf8').replace(/^﻿/, '')));
 } catch (e) {
   fail(e instanceof SyntaxError ? 'File .secrets/admins.json bukan JSON yang valid.' : e.message);
 }

@@ -1,0 +1,362 @@
+---
+// Model editor: one page, tabs Info, Foto, Tipe, Warna, Spesifikasi, Fitur & Aksesori, SEO.
+// Every tab is its own form carrying the model's updated_at (see src/lib/repo/admin/models.ts).
+// Without JavaScript the tabs are anchored sections shown one after another.
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import RowsTable from '../../../components/admin/RowsTable.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { statusLabel, ValidationError } from '../../../lib/repo/admin/common';
+import { listCategoriesAdmin } from '../../../lib/repo/admin/categories';
+import {
+  coloursSchema, FEATURE_KINDS, FEATURE_LABEL, featuresSchema, getModelEditor, listMediaOptions, modelInfoSchema, modelPhotoSchema,
+  modelSeoSchema, saveColours, saveFeatures, saveModel, saveSpecRows, saveVariants, SPEC_GROUPS, specRowsSchema, variantsSchema,
+  type FeatureKind,
+} from '../../../lib/repo/admin/models';
+
+const BLANK_ROWS = 3;
+const TABS = [
+  ['info', 'Info'], ['foto', 'Foto'], ['tipe', 'Tipe'], ['warna', 'Warna'], ['spesifikasi', 'Spesifikasi'], ['fitur', 'Fitur & Aksesori'], ['seo', 'SEO'],
+] as const;
+const SAVED: Record<string, string> = {
+  info: 'Info mobil disimpan.', foto: 'Foto disimpan.', tipe: 'Tipe disimpan.', warna: 'Warna disimpan.', spesifikasi: 'Spesifikasi disimpan.',
+  'fitur-safety': 'Fitur keselamatan disimpan.', 'fitur-engine': 'Mesin disimpan.', 'fitur-accessory': 'Aksesori disimpan.', seo: 'SEO disimpan.',
+};
+const anchorOf = (form: string) => (form.startsWith('fitur-') ? 'fitur' : form);
+
+const param = Astro.params.id ?? '';
+const isNew = param === 'baru';
+const id = isNew ? undefined : Number(param);
+if (!isNew && !(Number.isInteger(id) && id! > 0)) return Astro.rewrite('/404/');
+const editor = id ? await getModelEditor(id) : null;
+if (!isNew && !editor) return Astro.rewrite('/404/');
+
+let failed = '';
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+let updatedAt = editor?.model.updatedAt ?? '';
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  failed = String(form?._tab ?? '');
+  raw = form ?? {};
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  const parse = async <S extends Parameters<typeof validate>[1]>(schema: S) => {
+    const r = await validate(form, schema);
+    if (!r.ok) throw new ValidationError(r.errors);
+    return r.data as any;
+  };
+  try {
+    if (failed !== 'info' && !id) throw new ValidationError({ _form: 'Simpan info mobil terlebih dahulu.' });
+    let target = id;
+    if (failed === 'info') target = (await saveModel({ id, ...(await parse(modelInfoSchema)) }, submittedAt || null)).id;
+    else if (failed === 'foto') await saveModel({ id, ...(await parse(modelPhotoSchema)) }, submittedAt);
+    else if (failed === 'seo') await saveModel({ id, ...(await parse(modelSeoSchema)) }, submittedAt);
+    else if (failed === 'tipe') await saveVariants(id!, (await parse(variantsSchema)).rows, submittedAt);
+    else if (failed === 'warna') await saveColours(id!, (await parse(coloursSchema)).rows, submittedAt);
+    else if (failed === 'spesifikasi') await saveSpecRows(id!, (await parse(specRowsSchema)).rows, submittedAt);
+    else if (failed.startsWith('fitur-') && FEATURE_KINDS.includes(failed.slice(6) as FeatureKind)) {
+      await saveFeatures(id!, failed.slice(6) as FeatureKind, (await parse(featuresSchema)).rows, submittedAt);
+    } else throw new ValidationError({ _form: 'Formulir tidak dikenal. Muat ulang halaman.' });
+    return Astro.redirect(`/admin/mobil/${target}/?disimpan=${encodeURIComponent(failed)}#${anchorOf(failed)}`, 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors;
+      alert = e.errors._form ?? 'Periksa isian yang ditandai.';
+      Astro.response.status = 400;
+    } else throw e;
+    // Keep what the admin typed, and the updated_at it was based on (a conflict stays a conflict until reloaded).
+    updatedAt = submittedAt;
+  }
+}
+
+const [categories, mediaOptions] = await Promise.all([listCategoriesAdmin(), listMediaOptions()]);
+const images = mediaOptions.filter(m => m.kind === 'image');
+const pdfs = mediaOptions.filter(m => m.kind === 'pdf');
+const mediaLabel = (m: { id: number; alt: string; rights: string }) => `#${m.id} ${m.alt || 'tanpa teks alternatif'} (${m.rights === 'approved' ? 'disetujui' : 'referensi'})`;
+const model = editor?.model;
+const variants = editor?.variants ?? [];
+const codes = variants.map(v => ({ code: v.code, name: v.name }));
+const savedMessage = SAVED[Astro.url.searchParams.get('disimpan') ?? ''];
+const active = failed ? anchorOf(failed) : '';
+
+/** Scalar value for a field: what was submitted when this form failed, else the stored value. */
+const val = (formKey: string, key: string, stored: unknown) => {
+  const v = failed === formKey ? raw[key] : stored;
+  return v == null ? '' : String(v);
+};
+const checked = (formKey: string, key: string, stored: boolean) => (failed === formKey ? !!raw[key] : stored);
+const list = (v: unknown): string[] => (v == null || v === '' ? [] : Array.isArray(v) ? v.map(String) : [String(v)]);
+/** Table rows: the submitted rows when this form failed (indices kept), else stored rows plus blank rows. */
+function tableRows(formKey: string, field: string, stored: Record<string, unknown>[]): [string, Record<string, unknown>][] {
+  if (failed === formKey) {
+    const submitted = raw[field];
+    if (submitted && typeof submitted === 'object') {
+      return Object.entries(submitted as Record<string, Record<string, unknown>>).filter(([k]) => /^\d+$/.test(k)).sort((a, b) => Number(a[0]) - Number(b[0]));
+    }
+  }
+  return [...stored, ...Array.from({ length: BLANK_ROWS }, () => ({}))].map((r, i) => [String(i), r]);
+}
+const s = (v: unknown) => (v == null ? '' : String(v));
+const err = (key: string) => errors[key];
+/** Row errors only belong to the form that failed (several tables share the `rows.N.field` names). */
+const errIn = (formKey: string) => (key: string) => (failed === formKey ? errors[key] : undefined);
+const errTipe = errIn('tipe'), errWarna = errIn('warna'), errSpec = errIn('spesifikasi');
+
+const infoTitle = model ? model.name : 'Mobil baru';
+const previewHref = model ? `/mobil/${model.slug}/?pratinjau=1` : '';
+---
+<AdminLayout title={infoTitle}>
+  <p><a href="/admin/mobil/">← Semua mobil</a></p>
+  <div class="head">
+    <h1>{infoTitle}</h1>
+    {model && <p><span class:list={['badge', model.status]}>{statusLabel(model.status)}</span>
+      {' '}<a href={previewHref} target="_blank" rel="noopener">Pratinjau</a></p>}
+  </div>
+  {savedMessage && !failed && <p class="ok" role="status">{savedMessage}</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+
+  <div data-tabs>
+    {model && (
+      <nav aria-label="Bagian editor mobil">
+        <ul class="tabs">{TABS.map(([key, label]) => <li><a data-tab-link href={`#${key}`}>{label}</a></li>)}</ul>
+      </nav>
+    )}
+
+    <section class="panel" id="info" data-active={String(active === 'info' || !active)}>
+      <h2>Info</h2>
+      <form class="card" method="post" novalidate>
+        <input type="hidden" name="_tab" value="info" />
+        <input type="hidden" name="updated_at" value={updatedAt} />
+        <Field name="name" id="f-name" label="Nama mobil" required maxlength={80} value={val('info', 'name', model?.name)} error={err('name')} />
+        <Field name="slug" label="Slug" maxlength={80} value={val('info', 'slug', model?.slug)} error={err('slug')}
+          hint="Alamat halaman: /mobil/<slug>/. Huruf kecil, angka dan tanda hubung. Kosongkan untuk dibuat dari nama. Mengubah slug mobil yang sudah terbit membuat pengalihan dari alamat lama."
+          data-slug-from={isNew ? 'f-name' : undefined} />
+        <label for="f-categoryId">Kategori</label>
+        <select id="f-categoryId" name="categoryId" required aria-invalid={err('categoryId') ? 'true' : undefined}>
+          <option value="">Pilih kategori</option>
+          {categories.map(c => <option value={c.id} selected={val('info', 'categoryId', model?.categoryId) === String(c.id)}>{c.name}</option>)}
+        </select>
+        {err('categoryId') && <p class="field-error">{err('categoryId')}</p>}
+        <Field name="tagline" label="Tagline" maxlength={160} value={val('info', 'tagline', model?.tagline)} error={err('tagline')} />
+        <Field name="summary" label="Ringkasan singkat" textarea maxlength={400} value={val('info', 'summary', model?.summary)} error={err('summary')} />
+        <Field name="overview" label="Ulasan lengkap" textarea maxlength={5000} value={val('info', 'overview', model?.overview)} error={err('overview')} />
+        <Field name="availability" label="Ketersediaan" maxlength={300} value={val('info', 'availability', model?.availability)} error={err('availability')} />
+        <Field name="videoUrl" label="Alamat video (YouTube)" type="url" maxlength={500} value={val('info', 'videoUrl', model?.videoUrl)} error={err('videoUrl')} />
+        <Field name="sort" label="Urutan" type="number" value={val('info', 'sort', model?.sort ?? 0)} error={err('sort')} />
+        <label class="check"><input type="checkbox" name="featured" checked={checked('info', 'featured', model?.featured === 1)} /> Tampilkan sebagai mobil unggulan</label>
+        <div class="actions">
+          {model && <button type="submit" name="status" value="">Simpan</button>}
+          <button type="submit" name="status" value="draft" class:list={{ secondary: !!model }}>Simpan draf</button>
+          <button type="submit" name="status" value="review" class="secondary">Kirim ke tinjauan</button>
+          <button type="submit" name="status" value="published" class="secondary">Terbitkan</button>
+          {model && <a class="button secondary" href={previewHref} target="_blank" rel="noopener">Pratinjau</a>}
+        </div>
+        {model && <p class="muted">"Simpan" mempertahankan status {statusLabel(model.status)}.</p>}
+      </form>
+    </section>
+
+    {model && <>
+      <section class="panel" id="foto" data-active={String(active === 'foto')}>
+        <h2>Foto</h2>
+        <form class="card" method="post" novalidate>
+          <input type="hidden" name="_tab" value="foto" />
+          <input type="hidden" name="updated_at" value={updatedAt} />
+          <p class="muted">Pilih dari foto yang sudah ada. Unggah foto baru tersedia di menu media. Hanya foto berstatus disetujui yang tampil di situs.</p>
+          {([['heroMediaId', 'Foto utama (desktop)', model.heroMediaId], ['heroMobileMediaId', 'Foto utama (ponsel)', model.heroMobileMediaId]] as const).map(([key, label, stored]) => <>
+            <label for={`f-${key}`}>{label} <span class="muted">(opsional)</span></label>
+            <select id={`f-${key}`} name={key}>
+              <option value="">Tidak ada</option>
+              {images.map(m => <option value={m.id} selected={val('foto', key, stored) === String(m.id)}>{mediaLabel(m)}</option>)}
+            </select>
+            {err(key) && <p class="field-error">{err(key)}</p>}
+          </>)}
+          <label for="f-brochureMediaId">Brosur PDF <span class="muted">(opsional)</span></label>
+          <select id="f-brochureMediaId" name="brochureMediaId">
+            <option value="">Tidak ada</option>
+            {pdfs.map(m => <option value={m.id} selected={val('foto', 'brochureMediaId', model.brochureMediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
+          </select>
+          {err('brochureMediaId') && <p class="field-error">{err('brochureMediaId')}</p>}
+          <label class="check"><input type="checkbox" name="brochureAuthorized" checked={checked('foto', 'brochureAuthorized', model.brochureAuthorized === 1)} /> Brosur boleh dibagikan</label>
+
+          <h3>Galeri eksterior dan interior</h3>
+          <RowsTable id="t-gallery" caption="Galeri foto" head={['Foto', 'Bagian', 'Keterangan', 'Urutan', 'Hapus']}
+            rows={tableRows('foto', 'gallery', editor!.gallery.map(g => ({ mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort })))}>
+            {(i: string, r: Record<string, unknown>) => (
+              <tr>
+                <td><select name={`gallery.${i}.mediaId`} aria-label="Foto">
+                  <option value="">Pilih foto</option>
+                  {images.map(m => <option value={m.id} selected={s(r.mediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
+                </select>{err(`gallery.${i}.mediaId`) && <p class="field-error">{err(`gallery.${i}.mediaId`)}</p>}</td>
+                <td><select name={`gallery.${i}.kind`} aria-label="Bagian">
+                  <option value="exterior" selected={s(r.kind) !== 'interior'}>Eksterior</option>
+                  <option value="interior" selected={s(r.kind) === 'interior'}>Interior</option>
+                </select></td>
+                <td><input type="text" name={`gallery.${i}.caption`} value={s(r.caption)} maxlength="200" aria-label="Keterangan" /></td>
+                <td><input class="narrow" type="number" name={`gallery.${i}.sort`} value={s(r.sort)} aria-label="Urutan" /></td>
+                <td><label><input type="checkbox" name={`gallery.${i}.hapus`} checked={!!r.hapus} /> Hapus</label></td>
+              </tr>
+            )}
+          </RowsTable>
+          <div class="actions"><button type="submit">Simpan foto</button></div>
+        </form>
+      </section>
+
+      <section class="panel" id="tipe" data-active={String(active === 'tipe')}>
+        <h2>Tipe</h2>
+        <form class="card" method="post" novalidate>
+          <input type="hidden" name="_tab" value="tipe" />
+          <input type="hidden" name="updated_at" value={updatedAt} />
+          <p class="muted">Kode tipe dipakai oleh harga, warna dan spesifikasi, jadi tidak dapat diubah setelah disimpan. Fitur utama: satu baris per fitur, misalnya "Kamera: 360°".</p>
+          <RowsTable id="t-tipe" caption="Daftar tipe" head={['Kode', 'Nama tipe', 'Grade', 'Transmisi', 'Tone', 'Fitur utama', 'Urutan', 'Hapus']}
+            rows={tableRows('tipe', 'rows', variants.map(v => ({
+              id: v.id, code: v.code, name: v.name, grade: v.grade, transmission: v.transmission, tone: v.tone,
+              features: (v.features ?? []).map(f => `${f.label}: ${f.value}`).join('\n'), sort: v.sort, priceCount: v.priceCount,
+            })))}>
+            {(i: string, r: Record<string, unknown>) => (
+              <tr>
+                <td>{s(r.id)
+                  ? <><input type="hidden" name={`rows.${i}.id`} value={s(r.id)} /><input type="hidden" name={`rows.${i}.code`} value={s(r.code)} /><code>{s(r.code)}</code></>
+                  : <input type="text" name={`rows.${i}.code`} value={s(r.code)} maxlength="80" aria-label="Kode tipe (kosongkan untuk dibuat dari nama)" placeholder="otomatis" />}
+                  {errTipe(`rows.${i}.code`) && <p class="field-error">{errTipe(`rows.${i}.code`)}</p>}</td>
+                <td><input type="text" name={`rows.${i}.name`} value={s(r.name)} maxlength="80" aria-label="Nama tipe" />
+                  {errTipe(`rows.${i}.name`) && <p class="field-error">{errTipe(`rows.${i}.name`)}</p>}</td>
+                <td><input class="narrow" type="text" name={`rows.${i}.grade`} value={s(r.grade)} maxlength="40" aria-label="Grade" />
+                  {errTipe(`rows.${i}.grade`) && <p class="field-error">{errTipe(`rows.${i}.grade`)}</p>}</td>
+                <td><select name={`rows.${i}.transmission`} aria-label="Transmisi">
+                  <option value="">Pilih</option>
+                  {['MT', 'AT', 'CVT'].map(t => <option value={t} selected={s(r.transmission) === t}>{t}</option>)}
+                </select>{errTipe(`rows.${i}.transmission`) && <p class="field-error">{errTipe(`rows.${i}.transmission`)}</p>}</td>
+                <td><select name={`rows.${i}.tone`} aria-label="Tone">
+                  <option value="single" selected={s(r.tone) !== 'two'}>Single Tone</option>
+                  <option value="two" selected={s(r.tone) === 'two'}>Two Tone</option>
+                </select></td>
+                <td><textarea name={`rows.${i}.features`} rows="2" maxlength="4000" aria-label="Fitur utama">{s(r.features)}</textarea></td>
+                <td><input class="narrow" type="number" name={`rows.${i}.sort`} value={s(r.sort)} aria-label="Urutan" /></td>
+                <td>{s(r.id) && <label><input type="checkbox" name={`rows.${i}.hapus`} checked={!!r.hapus} /> Hapus</label>}
+                  {Number(r.priceCount) > 0 && <p class="muted">{s(r.priceCount)} harga OTR</p>}
+                  {errTipe(`rows.${i}.hapus`) && <p class="field-error">{errTipe(`rows.${i}.hapus`)}</p>}</td>
+              </tr>
+            )}
+          </RowsTable>
+          <div class="actions"><button type="submit">Simpan tipe</button></div>
+        </form>
+      </section>
+
+      <section class="panel" id="warna" data-active={String(active === 'warna')}>
+        <h2>Warna</h2>
+        <form class="card" method="post" novalidate>
+          <input type="hidden" name="_tab" value="warna" />
+          <input type="hidden" name="updated_at" value={updatedAt} />
+          <p class="muted">Kode warna seperti #1A2B3C. Isi warna kedua untuk two tone. Tanpa pilihan tipe, warna berlaku untuk semua tipe.</p>
+          <RowsTable id="t-warna" caption="Daftar warna" head={['Nama warna', 'Warna 1', 'Warna 2', 'Foto', 'Tersedia di tipe', 'Urutan', 'Hapus']}
+            rows={tableRows('warna', 'rows', editor!.colours.map(c => ({ name: c.name, hex1: c.hex1, hex2: c.hex2, mediaId: c.mediaId, variantCodes: c.variantCodes ?? [], sort: c.sort })))}>
+            {(i: string, r: Record<string, unknown>) => (
+              <tr>
+                <td><input type="text" name={`rows.${i}.name`} value={s(r.name)} maxlength="80" aria-label="Nama warna" />
+                  {errWarna(`rows.${i}.name`) && <p class="field-error">{errWarna(`rows.${i}.name`)}</p>}</td>
+                <td><input class="narrow" type="text" name={`rows.${i}.hex1`} value={s(r.hex1)} maxlength="7" aria-label="Warna 1" placeholder="#FFFFFF" />
+                  {errWarna(`rows.${i}.hex1`) && <p class="field-error">{errWarna(`rows.${i}.hex1`)}</p>}</td>
+                <td><input class="narrow" type="text" name={`rows.${i}.hex2`} value={s(r.hex2)} maxlength="7" aria-label="Warna 2 (opsional)" />
+                  {errWarna(`rows.${i}.hex2`) && <p class="field-error">{errWarna(`rows.${i}.hex2`)}</p>}</td>
+                <td><select name={`rows.${i}.mediaId`} aria-label="Foto warna">
+                  <option value="">Tidak ada</option>
+                  {images.map(m => <option value={m.id} selected={s(r.mediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
+                </select>{errWarna(`rows.${i}.mediaId`) && <p class="field-error">{errWarna(`rows.${i}.mediaId`)}</p>}</td>
+                <td>{codes.length ? codes.map(c => <label><input type="checkbox" name={`rows.${i}.variantCodes`} value={c.code} checked={list(r.variantCodes).includes(c.code)} /> {c.name}</label>) : <span class="muted">Belum ada tipe</span>}
+                  {errWarna(`rows.${i}.variantCodes`) && <p class="field-error">{errWarna(`rows.${i}.variantCodes`)}</p>}</td>
+                <td><input class="narrow" type="number" name={`rows.${i}.sort`} value={s(r.sort)} aria-label="Urutan" /></td>
+                <td><label><input type="checkbox" name={`rows.${i}.hapus`} checked={!!r.hapus} /> Hapus</label></td>
+              </tr>
+            )}
+          </RowsTable>
+          <div class="actions"><button type="submit">Simpan warna</button></div>
+        </form>
+      </section>
+
+      <section class="panel" id="spesifikasi" data-active={String(active === 'spesifikasi')}>
+        <h2>Spesifikasi</h2>
+        <form class="card" method="post" novalidate>
+          <input type="hidden" name="_tab" value="spesifikasi" />
+          <input type="hidden" name="updated_at" value={updatedAt} />
+          <p class="muted">Isi "Nilai" bila sama untuk semua tipe, atau isi kolom per tipe bila berbeda.</p>
+          <datalist id="spec-groups">{SPEC_GROUPS.map(g => <option value={g} />)}</datalist>
+          <RowsTable id="t-spesifikasi" caption="Baris spesifikasi" head={['Grup', 'Label', 'Nilai', ...codes.map(c => c.name), 'Urutan', 'Hapus']}
+            rows={tableRows('spesifikasi', 'rows', editor!.specRows.map(r => ({ groupName: r.groupName, label: r.label, value: r.value, perVariant: r.perVariant ?? {}, sort: r.sort })))}>
+            {(i: string, r: Record<string, unknown>) => {
+              const per = (r.perVariant && typeof r.perVariant === 'object' ? r.perVariant : {}) as Record<string, unknown>;
+              return (
+                <tr>
+                  <td><input type="text" name={`rows.${i}.groupName`} value={s(r.groupName)} list="spec-groups" maxlength="60" aria-label="Grup" />
+                    {errSpec(`rows.${i}.groupName`) && <p class="field-error">{errSpec(`rows.${i}.groupName`)}</p>}</td>
+                  <td><input type="text" name={`rows.${i}.label`} value={s(r.label)} maxlength="80" aria-label="Label" />
+                    {errSpec(`rows.${i}.label`) && <p class="field-error">{errSpec(`rows.${i}.label`)}</p>}</td>
+                  <td><input type="text" name={`rows.${i}.value`} value={s(r.value)} maxlength="200" aria-label="Nilai untuk semua tipe" />
+                    {errSpec(`rows.${i}.value`) && <p class="field-error">{errSpec(`rows.${i}.value`)}</p>}</td>
+                  {codes.map(c => <td><input type="text" name={`rows.${i}.perVariant.${c.code}`} value={s(per[c.code])} maxlength="200" aria-label={`Nilai ${c.name}`} /></td>)}
+                  <td><input class="narrow" type="number" name={`rows.${i}.sort`} value={s(r.sort)} aria-label="Urutan" /></td>
+                  <td><label><input type="checkbox" name={`rows.${i}.hapus`} checked={!!r.hapus} /> Hapus</label></td>
+                </tr>
+              );
+            }}
+          </RowsTable>
+          <div class="actions"><button type="submit">Simpan spesifikasi</button></div>
+        </form>
+      </section>
+
+      <section class="panel" id="fitur" data-active={String(active === 'fitur')}>
+        <h2>Fitur &amp; Aksesori</h2>
+        <p class="muted">Tanpa pilihan tipe, item berlaku untuk semua tipe. Bila hanya sebagian tipe dipilih, situs menampilkan misalnya "(GX Only)".</p>
+        {FEATURE_KINDS.map(kind => {
+          const formKey = `fitur-${kind}`;
+          return (
+            <form class="card" method="post" novalidate style="margin-top:1rem">
+              <h3>{FEATURE_LABEL[kind]}</h3>
+              <input type="hidden" name="_tab" value={formKey} />
+              <input type="hidden" name="updated_at" value={updatedAt} />
+              <RowsTable id={`t-${formKey}`} caption={FEATURE_LABEL[kind]} head={['Judul', 'Deskripsi', 'Foto', 'Tipe', 'Urutan', 'Hapus']}
+                rows={tableRows(formKey, 'rows', editor!.features.filter(f => f.kind === kind).map(f => ({ title: f.title, description: f.description, mediaId: f.mediaId, variantCodes: f.variantCodes ?? [], sort: f.sort })))}>
+                {(i: string, r: Record<string, unknown>) => (
+                  <tr>
+                    <td><input type="text" name={`rows.${i}.title`} value={s(r.title)} maxlength="120" aria-label="Judul" />
+                      {failed === formKey && err(`rows.${i}.title`) && <p class="field-error">{err(`rows.${i}.title`)}</p>}</td>
+                    <td><textarea name={`rows.${i}.description`} rows="2" maxlength="1000" aria-label="Deskripsi">{s(r.description)}</textarea></td>
+                    <td><select name={`rows.${i}.mediaId`} aria-label="Foto">
+                      <option value="">Tidak ada</option>
+                      {images.map(m => <option value={m.id} selected={s(r.mediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
+                    </select>{failed === formKey && err(`rows.${i}.mediaId`) && <p class="field-error">{err(`rows.${i}.mediaId`)}</p>}</td>
+                    <td>{codes.map(c => <label><input type="checkbox" name={`rows.${i}.variantCodes`} value={c.code} checked={list(r.variantCodes).includes(c.code)} /> {c.name}</label>)}
+                      {failed === formKey && err(`rows.${i}.variantCodes`) && <p class="field-error">{err(`rows.${i}.variantCodes`)}</p>}</td>
+                    <td><input class="narrow" type="number" name={`rows.${i}.sort`} value={s(r.sort)} aria-label="Urutan" /></td>
+                    <td><label><input type="checkbox" name={`rows.${i}.hapus`} checked={!!r.hapus} /> Hapus</label></td>
+                  </tr>
+                )}
+              </RowsTable>
+              <div class="actions"><button type="submit">Simpan {FEATURE_LABEL[kind].toLowerCase()}</button></div>
+            </form>
+          );
+        })}
+      </section>
+
+      <section class="panel" id="seo" data-active={String(active === 'seo')}>
+        <h2>SEO</h2>
+        <form class="card" method="post" novalidate>
+          <input type="hidden" name="_tab" value="seo" />
+          <input type="hidden" name="updated_at" value={updatedAt} />
+          <Field name="seoTitle" label="Judul SEO" maxlength={120} value={val('seo', 'seoTitle', model.seoTitle)} error={err('seoTitle')} hint="Idealnya di bawah 60 karakter." />
+          <Field name="metaDescription" label="Deskripsi SEO" textarea maxlength={320} value={val('seo', 'metaDescription', model.metaDescription)} error={err('metaDescription')} hint="Idealnya 120–160 karakter." />
+          <Field name="inquiry" label="Pesan WhatsApp khusus" textarea maxlength={500} value={val('seo', 'inquiry', model.inquiry)} error={err('inquiry')} />
+          <Field name="sourceUrl" label="Alamat sumber" type="url" maxlength={500} value={val('seo', 'sourceUrl', model.sourceUrl)} error={err('sourceUrl')} />
+          <Field name="sourceLabel" label="Nama sumber" maxlength={120} value={val('seo', 'sourceLabel', model.sourceLabel)} error={err('sourceLabel')} />
+          <Field name="sourceChecked" label="Tanggal sumber diperiksa" type="date" value={val('seo', 'sourceChecked', model.sourceChecked)} error={err('sourceChecked')} />
+          <div class="actions"><button type="submit">Simpan SEO</button></div>
+        </form>
+      </section>
+    </>}
+  </div>
+</AdminLayout>
+<script>
+  import '../../../admin/tabs';
+</script>

@@ -1,0 +1,38 @@
+---
+// Own password change. Admins with must_change_password are sent here by the middleware guard.
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import { createSession, sessionCookie } from '../../../lib/auth/session';
+import { validate, readNestedForm } from '../../../lib/forms';
+import { changeOwnPassword, MIN_PASSWORD, passwordChangeSchema } from '../../../lib/repo/admin/accounts';
+import { ValidationError } from '../../../lib/repo/admin/common';
+
+const admin = Astro.locals.admin!;
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const parsed = await validate(await readNestedForm(Astro.request), passwordChangeSchema);
+  try {
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await changeOwnPassword(admin.id, parsed.data.current, parsed.data.next);
+    // All sessions of this admin were ended; start a fresh one for this browser.
+    const token = await createSession(admin.id);
+    return new Response(null, { status: 303, headers: { Location: '/admin/akun/admin/?sandi=diganti', 'Set-Cookie': sessionCookie(token) } });
+  } catch (e) {
+    if (!(e instanceof ValidationError)) throw e;
+    errors = e.errors;
+    Astro.response.status = 400;
+  }
+}
+---
+<AdminLayout title="Ganti kata sandi">
+  <h1>Ganti kata sandi</h1>
+  {admin.mustChangePassword && <p class="alert" role="alert">Anda masuk dengan kata sandi sementara. Buat kata sandi baru sebelum melanjutkan.</p>}
+  {errors._form && <p class="alert" role="alert">{errors._form}</p>}
+  <form class="card" method="post" novalidate>
+    <Field name="current" label={admin.mustChangePassword ? 'Kata sandi sementara' : 'Kata sandi saat ini'} type="password" autocomplete="current-password" required error={errors.current} />
+    <Field name="next" label="Kata sandi baru" type="password" autocomplete="new-password" required error={errors.next} hint={`Minimal ${MIN_PASSWORD} karakter.`} />
+    <Field name="confirm" label="Ulangi kata sandi baru" type="password" autocomplete="new-password" required error={errors.confirm} />
+    <button type="submit">Simpan kata sandi</button>
+  </form>
+</AdminLayout>

@@ -1,0 +1,31 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import { listModelsAdmin } from '../../../lib/repo/admin/models';
+import { statusLabel } from '../../../lib/repo/admin/common';
+
+const rows = await listModelsAdmin();
+---
+<AdminLayout title="Mobil">
+  <div class="head">
+    <h1>Mobil</h1>
+    <a class="button" href="/admin/mobil/baru/">Tambah mobil</a>
+  </div>
+  {rows.length ? (
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Nama</th><th scope="col">Kategori</th><th scope="col">Status</th><th scope="col">Tipe</th><th scope="col">Alamat</th></tr></thead>
+        <tbody>
+          {rows.map(m => (
+            <tr>
+              <th scope="row"><a href={`/admin/mobil/${m.id}/`}>{m.name}</a>{m.featured && <span class="muted"> · unggulan</span>}</th>
+              <td>{m.categoryName}</td>
+              <td><span class:list={['badge', m.status]}>{statusLabel(m.status)}</span></td>
+              <td>{m.variantCount}</td>
+              <td>/mobil/{m.slug}/</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p class="card">Belum ada mobil.</p>}
+</AdminLayout>

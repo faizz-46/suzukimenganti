@@ -8,7 +8,18 @@ interface Props {
 const { title, bare = false } = Astro.props;
 const admin = Astro.locals.admin;
 const path = Astro.url.pathname;
-const nav = [['Ringkasan', '/admin/']];
+// Sections without a page yet are shown but not linked (they arrive in later tasks).
+const nav: { label: string; href: string; ready: boolean }[] = [
+  { label: 'Ringkasan', href: '/admin/', ready: true },
+  { label: 'Mobil', href: '/admin/mobil/', ready: true },
+  { label: 'Kategori', href: '/admin/kategori/', ready: true },
+  { label: 'Harga OTR', href: '/admin/harga/', ready: false },
+  { label: 'Artikel', href: '/admin/artikel/', ready: false },
+  { label: 'Promo', href: '/admin/promo/', ready: false },
+  { label: 'Pengaturan', href: '/admin/pengaturan/', ready: false },
+  { label: 'Akun', href: '/admin/akun/admin/', ready: true },
+];
+const section = (href: string) => href === '/admin/' ? path === '/admin/' : path.startsWith(href.replace(/admin\/$/, ''));
 ---
 <!doctype html>
 <html lang="id">
@@ -24,8 +35,10 @@ const nav = [['Ringkasan', '/admin/']];
     <header class="bar">
       <nav aria-label="Menu admin">
         <ul>
-          {nav.map(([label, href]) => (
-            <li><a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a></li>
+          {nav.map(({ label, href, ready }) => (
+            <li>{ready
+              ? <a href={href} aria-current={section(href) ? 'page' : undefined}>{label}</a>
+              : <span class="soon" title="Segera tersedia">{label}</span>}</li>
           ))}
         </ul>
       </nav>
@@ -51,10 +64,12 @@ const nav = [['Ringkasan', '/admin/']];
   }
   .admin *, .admin *::before, .admin *::after { box-sizing: border-box; }
   .admin :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .admin .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .admin .skip { position: absolute; left: -999px; }
   .admin .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem 1rem; z-index: 10; }
   .admin .bar { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
-  .admin .bar ul { display: flex; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+  .admin .bar ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; list-style: none; margin: 0; padding: 0; }
+  .admin .bar .soon { color: var(--muted); }
   .admin .bar a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .admin .bar a[aria-current="page"] { text-decoration: underline; }
   .admin .who { display: flex; gap: .75rem; align-items: center; color: var(--muted); }
@@ -64,11 +79,40 @@ const nav = [['Ringkasan', '/admin/']];
   .admin h1 { font-size: 1.5rem; margin: 0 0 1rem; }
   .admin .card { background: #fff; border: 1px solid var(--line); border-radius: .5rem; padding: 1.5rem; }
   .admin label { display: block; font-weight: 600; margin: 1rem 0 .25rem; }
-  .admin input[type="email"], .admin input[type="password"], .admin input[type="text"] { width: 100%; min-height: 44px; padding: .5rem .75rem; font: inherit; border: 1px solid #8a99a8; border-radius: .375rem; }
+  .admin input[type="email"], .admin input[type="password"], .admin input[type="text"], .admin input[type="url"],
+  .admin input[type="number"], .admin input[type="date"], .admin select, .admin textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; font: inherit; border: 1px solid #8a99a8; border-radius: .375rem; }
   .admin button { min-height: 44px; padding: .5rem 1.25rem; font: inherit; font-weight: 600; color: #fff; background: var(--accent); border: 0; border-radius: .375rem; cursor: pointer; }
   .admin .who button { min-height: 36px; padding: .25rem .75rem; color: var(--accent); background: transparent; border: 1px solid var(--line); }
   .admin form > button { margin-top: 1.25rem; width: 100%; }
   .admin .alert { margin: 0 0 1rem; padding: .75rem 1rem; color: var(--danger); background: #fdecec; border: 1px solid #f1b5b7; border-radius: .375rem; }
   .admin .field-error { margin: .25rem 0 0; color: var(--danger); font-size: .9rem; }
   .admin .muted { color: var(--muted); font-size: .9rem; }
+  .admin textarea { min-height: 6rem; }
+  .admin .ok { margin: 0 0 1rem; padding: .75rem 1rem; color: #1d5b2c; background: #e8f5ec; border: 1px solid #a9d5b5; border-radius: .375rem; }
+  .admin .head { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .admin .head h1 { margin: 0; }
+  .admin a.button, .admin .button { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 1.25rem; font-weight: 600; color: #fff; background: var(--accent); border-radius: .375rem; text-decoration: none; }
+  .admin .button.secondary, .admin button.secondary { color: var(--accent); background: #fff; border: 1px solid var(--accent); }
+  .admin button.danger { background: var(--danger); }
+  .admin .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+  .admin .actions button { width: auto; margin: 0; }
+  .admin .table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: .375rem; background: #fff; }
+  .admin table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  .admin th, .admin td { padding: .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .admin thead th { background: var(--surface); white-space: nowrap; }
+  .admin td input, .admin td select, .admin td textarea { min-width: 7rem; }
+  .admin td input.narrow { min-width: 4.5rem; width: 4.5rem; }
+  .admin td label { display: inline-flex; gap: .25rem; align-items: center; margin: 0 .5rem 0 0; font-weight: 400; white-space: nowrap; }
+  .admin fieldset { border: 1px solid var(--line); border-radius: .375rem; margin: 1rem 0 0; padding: .5rem 1rem 1rem; }
+  .admin .check { display: flex; gap: .5rem; align-items: center; font-weight: 600; }
+  .admin .check input { width: 1.25rem; height: 1.25rem; }
+  .admin .badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .85rem; background: var(--surface); border: 1px solid var(--line); }
+  .admin .badge.published { background: #e8f5ec; border-color: #a9d5b5; }
+  .admin .badge.review { background: #fff4d6; border-color: #e9cf7d; }
+  .admin section.panel { margin-top: 1.5rem; }
+  .admin section.panel > h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+  .admin .tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+  .admin .tabs a { display: inline-block; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .375rem; background: #fff; color: var(--accent); font-weight: 600; text-decoration: none; }
+  .admin .tabs a[aria-current="true"] { background: var(--accent); color: #fff; }
+  .admin .secret { font: 1.1rem/1.4 ui-monospace, Consolas, monospace; padding: .5rem .75rem; background: #fff; border: 1px dashed var(--accent); word-break: break-all; }
 </style>

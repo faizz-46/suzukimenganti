@@ -212,7 +212,7 @@ async function modelCodes(modelId: number): Promise<string[]> {
   return (await getDb().select({ code: variants.code }).from(variants).where(eq(variants.modelId, modelId))).map((r) => r.code);
 }
 
-function checkCodes(rows: { variantCodes: string[] | null }[] & Indexed[], codes: string[]): void {
+function checkCodes(rows: ({ variantCodes: string[] | null } & Indexed)[], codes: string[]): void {
   const known = new Set(codes);
   const errors: Record<string, string> = {};
   rows.forEach((r, i) => {
