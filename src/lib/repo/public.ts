@@ -107,7 +107,7 @@ export async function bumpContentVersion(): Promise<void> {
 
 // ---------------------------------------------------------------- media
 
-/** R2 object name of an uploaded PDF inside its `pdf/<id>/` prefix. */
+/** R2 object name of a PDF inside its `pdf/<id>/` prefix when the row has no `file_name` (older rows). */
 export const PDF_FILE = 'file.pdf';
 
 /** `/media/<key>` or, for an image prefix and a width, `/media/<key><width>.webp`. */
@@ -310,7 +310,7 @@ export async function getModelPage(
 
   const brochureMedia = model.brochureMediaId == null ? undefined : mediaById.get(model.brochureMediaId);
   const brochure = model.brochureAuthorized === 1 && brochureMedia?.kind === 'pdf' && imageVisible(brochureMedia, preview)
-    ? { href: mediaUrl(`${brochureMedia.key}${PDF_FILE}`) } : undefined;
+    ? { href: mediaUrl(`${brochureMedia.key}${brochureMedia.fileName ?? PDF_FILE}`) } : undefined;
 
   return {
     id: model.id, slug: model.slug, name: model.name, status: model.status, tagline: model.tagline, summary: model.summary,

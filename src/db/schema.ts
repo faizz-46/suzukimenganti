@@ -44,6 +44,8 @@ export const media = sqliteTable('media', {
   caption: text('caption'),
   credit: text('credit'),
   bytes: integer('bytes').notNull().default(0),
+  /** PDFs only: the R2 object name inside the `pdf/<id>/` prefix (slugified upload name). */
+  fileName: text('file_name'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

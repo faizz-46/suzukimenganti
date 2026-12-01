@@ -177,11 +177,16 @@ export async function getModelEditor(id: number): Promise<ModelEditor | null> {
   return { model, variants: v.map((x) => ({ ...x, priceCount: counts.get(x.id) ?? 0 })), colours: c, specRows: s, features: f, gallery: g };
 }
 
-export type MediaOption = { id: number; key: string; kind: 'image' | 'pdf'; alt: string; rights: 'reference' | 'approved' };
+export type MediaOption = {
+  id: number; key: string; kind: 'image' | 'pdf'; alt: string; rights: 'reference' | 'approved'; widths: number[] | null; fileName: string | null;
+};
 
-/** Existing media for the pickers (uploads arrive in a later task). */
+/** Existing media for the pickers (see src/components/admin/MediaField.astro), oldest first. */
 export async function listMediaOptions(): Promise<MediaOption[]> {
-  return getDb().select({ id: media.id, key: media.key, kind: media.kind, alt: media.alt, rights: media.rights }).from(media).orderBy(asc(media.id));
+  const rows = await getDb().select({
+    id: media.id, key: media.key, kind: media.kind, alt: media.alt, rights: media.rights, widths: media.widths, fileName: media.fileName,
+  }).from(media).orderBy(asc(media.id));
+  return rows.filter((r) => /^(?:img|pdf)\/\d+\/$/.test(r.key)); // skip unfinished uploads
 }
 
 // ---------------------------------------------------------------- helpers

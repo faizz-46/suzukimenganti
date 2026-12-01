@@ -4,6 +4,7 @@
 // Without JavaScript the tabs are anchored sections shown one after another.
 import AdminLayout from '../../../components/admin/AdminLayout.astro';
 import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
 import RowsTable from '../../../components/admin/RowsTable.astro';
 import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
 import { statusLabel, ValidationError } from '../../../lib/repo/admin/common';
@@ -74,7 +75,6 @@ if (Astro.request.method === 'POST') {
 
 const [categories, mediaOptions] = await Promise.all([listCategoriesAdmin(), listMediaOptions()]);
 const images = mediaOptions.filter(m => m.kind === 'image');
-const pdfs = mediaOptions.filter(m => m.kind === 'pdf');
 const mediaLabel = (m: { id: number; alt: string; rights: string }) => `#${m.id} ${m.alt || 'tanpa teks alternatif'} (${m.rights === 'approved' ? 'disetujui' : 'referensi'})`;
 const model = editor?.model;
 const variants = editor?.variants ?? [];
@@ -164,21 +164,10 @@ const previewHref = model ? `/mobil/${model.slug}/?pratinjau=1` : '';
         <form class="card" method="post" novalidate>
           <input type="hidden" name="_tab" value="foto" />
           <input type="hidden" name="updated_at" value={updatedAt} />
-          <p class="muted">Pilih dari foto yang sudah ada. Unggah foto baru tersedia di menu media. Hanya foto berstatus disetujui yang tampil di situs.</p>
-          {([['heroMediaId', 'Foto utama (desktop)', model.heroMediaId], ['heroMobileMediaId', 'Foto utama (ponsel)', model.heroMobileMediaId]] as const).map(([key, label, stored]) => <>
-            <label for={`f-${key}`}>{label} <span class="muted">(opsional)</span></label>
-            <select id={`f-${key}`} name={key}>
-              <option value="">Tidak ada</option>
-              {images.map(m => <option value={m.id} selected={val('foto', key, stored) === String(m.id)}>{mediaLabel(m)}</option>)}
-            </select>
-            {err(key) && <p class="field-error">{err(key)}</p>}
-          </>)}
-          <label for="f-brochureMediaId">Brosur PDF <span class="muted">(opsional)</span></label>
-          <select id="f-brochureMediaId" name="brochureMediaId">
-            <option value="">Tidak ada</option>
-            {pdfs.map(m => <option value={m.id} selected={val('foto', 'brochureMediaId', model.brochureMediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
-          </select>
-          {err('brochureMediaId') && <p class="field-error">{err('brochureMediaId')}</p>}
+          <p class="muted">Pilih foto yang sudah ada atau unggah yang baru (foto diperkecil otomatis di peramban). Hanya foto berstatus disetujui yang tampil di situs. Setelah mengunggah, klik "Simpan foto".</p>
+          <MediaField id="f-heroMediaId" name="heroMediaId" label="Foto utama (desktop, opsional)" value={val('foto', 'heroMediaId', model.heroMediaId)} options={mediaOptions} error={err('heroMediaId')} />
+          <MediaField id="f-heroMobileMediaId" name="heroMobileMediaId" label="Foto utama (ponsel, opsional)" value={val('foto', 'heroMobileMediaId', model.heroMobileMediaId)} options={mediaOptions} error={err('heroMobileMediaId')} />
+          <MediaField id="f-brochureMediaId" name="brochureMediaId" kind="pdf" label="Brosur PDF (opsional)" value={val('foto', 'brochureMediaId', model.brochureMediaId)} options={mediaOptions} error={err('brochureMediaId')} />
           <label class="check"><input type="checkbox" name="brochureAuthorized" checked={checked('foto', 'brochureAuthorized', model.brochureAuthorized === 1)} /> Brosur boleh dibagikan</label>
 
           <h3>Galeri eksterior dan interior</h3>
@@ -186,10 +175,8 @@ const previewHref = model ? `/mobil/${model.slug}/?pratinjau=1` : '';
             rows={tableRows('foto', 'gallery', editor!.gallery.map(g => ({ mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort })))}>
             {(i: string, r: Record<string, unknown>) => (
               <tr>
-                <td><select name={`gallery.${i}.mediaId`} aria-label="Foto">
-                  <option value="">Pilih foto</option>
-                  {images.map(m => <option value={m.id} selected={s(r.mediaId) === String(m.id)}>{mediaLabel(m)}</option>)}
-                </select>{err(`gallery.${i}.mediaId`) && <p class="field-error">{err(`gallery.${i}.mediaId`)}</p>}</td>
+                <td><MediaField compact name={`gallery.${i}.mediaId`} label="Foto" emptyLabel="Pilih foto" value={s(r.mediaId)} options={mediaOptions}
+                  error={failed === 'foto' ? err(`gallery.${i}.mediaId`) : undefined} /></td>
                 <td><select name={`gallery.${i}.kind`} aria-label="Bagian">
                   <option value="exterior" selected={s(r.kind) !== 'interior'}>Eksterior</option>
                   <option value="interior" selected={s(r.kind) === 'interior'}>Interior</option>
@@ -359,4 +346,5 @@ const previewHref = model ? `/mobil/${model.slug}/?pratinjau=1` : '';
 </AdminLayout>
 <script>
   import '../../../admin/tabs';
+  import '../../../admin/upload';
 </script>
