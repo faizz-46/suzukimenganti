@@ -186,15 +186,40 @@ export async function listMediaOptions(): Promise<MediaOption[]> {
 
 // ---------------------------------------------------------------- helpers
 
-/** Atomically moves the model's updated_at forward if it still equals `updatedAt`; otherwise ConflictError. */
-async function claimModel(modelId: number, updatedAt: string | null | undefined): Promise<{ row: ModelRow; updatedAt: string }> {
-  const row = await getDb().select().from(models).where(eq(models.id, modelId)).get();
+type Query = { toSQL(): { sql: string; params: unknown[] } };
+const toStmt = (q: Query) => {
+  const { sql: text, params } = q.toSQL();
+  return env.DB.prepare(text).bind(...params);
+};
+
+/**
+ * Runs `claim` (a guarded UPDATE that moves models.updated_at from `old` to `next`) and the follow-up
+ * statements in ONE D1 batch, i.e. one transaction. The second statement aborts the batch (json() of
+ * an invalid string raises an error) unless the claim really happened, so a save that lost the race
+ * changes nothing; a failing follow-up also rolls the claim back. Exported for tests.
+ */
+export async function commitClaimed(modelId: number, old: string, next: string, claim: D1PreparedStatement, follow: Query[]): Promise<void> {
+  const guard = env.DB.prepare(
+    "SELECT json(CASE WHEN EXISTS (SELECT 1 FROM models WHERE id = ? AND updated_at = ?) THEN '1' ELSE 'konflik' END) AS ok",
+  ).bind(modelId, next);
+  try {
+    await env.DB.batch([claim, guard, ...follow.map(toStmt)]);
+  } catch (e) {
+    const now = await env.DB.prepare('SELECT updated_at AS u FROM models WHERE id = ?').bind(modelId).first<{ u: string }>();
+    if (now?.u !== old) throw new ConflictError();
+    throw e;
+  }
+}
+
+/** Checks the submitted updated_at, then commits `follow` together with the claim on the parent model. */
+async function saveClaimed(modelId: number, submitted: string | null | undefined, follow: Query[]): Promise<string> {
+  const row = await env.DB.prepare('SELECT updated_at AS u FROM models WHERE id = ?').bind(modelId).first<{ u: string }>();
   if (!row) throw new ValidationError({ _form: NOT_FOUND });
-  assertFresh(row.updatedAt, updatedAt ?? '');
-  const next = nextTimestamp(row.updatedAt);
-  const r = await env.DB.prepare('UPDATE models SET updated_at = ? WHERE id = ? AND updated_at = ?').bind(next, modelId, row.updatedAt).run();
-  if (!r.meta.changes) throw new ConflictError();
-  return { row, updatedAt: next };
+  assertFresh(row.u, submitted ?? '');
+  const next = nextTimestamp(row.u);
+  const claim = env.DB.prepare('UPDATE models SET updated_at = ? WHERE id = ? AND updated_at = ?').bind(next, modelId, row.u);
+  await commitClaimed(modelId, row.u, next, claim, follow);
+  return next;
 }
 
 async function checkMedia(fields: Record<string, number | null | undefined>, kind: 'image' | 'pdf'): Promise<void> {
@@ -229,7 +254,7 @@ function redirectStatements(oldSlug: string | null, newSlug: string, published: 
   const db = getDb();
   const to = slashed(vehiclePath(newSlug));
   // A live slug must never be shadowed by (or loop through) a redirect.
-  const stmts: any[] = [db.delete(redirects).where(eq(redirects.fromPath, to))];
+  const stmts: Query[] = [db.delete(redirects).where(eq(redirects.fromPath, to))];
   if (oldSlug && oldSlug !== newSlug && published) {
     const from = slashed(vehiclePath(oldSlug));
     stmts.push(
@@ -289,25 +314,26 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
   const next = nextTimestamp(current?.updatedAt);
   values.updatedAt = next;
 
-  let modelId: number;
   if (current) {
-    const r = await db.update(models).set(values).where(and(eq(models.id, current.id), eq(models.updatedAt, current.updatedAt))).run();
-    if (!r.meta.changes) throw new ConflictError();
-    modelId = current.id;
-  } else {
-    const [row] = await db.insert(models).values({ status: 'draft', ...values } as typeof models.$inferInsert).returning({ id: models.id });
-    modelId = row.id;
+    const modelId = current.id;
+    const follow: Query[] = [];
+    if (slug !== undefined && slug !== current.slug) follow.push(...redirectStatements(current.slug, slug, current.status === 'published'));
+    if (gallery) {
+      follow.push(db.delete(modelMedia).where(eq(modelMedia.modelId, modelId)));
+      for (const g of gallery) follow.push(db.insert(modelMedia).values({ modelId, mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort }));
+    }
+    // The field update, the redirect bookkeeping and the gallery commit together or not at all.
+    const claim = toStmt(db.update(models).set(values).where(and(eq(models.id, modelId), eq(models.updatedAt, current.updatedAt))));
+    await commitClaimed(modelId, current.updatedAt, next, claim, follow);
+    await bumpContentVersion();
+    return { id: modelId, updatedAt: next };
   }
-
-  const stmts: any[] = [];
-  if (slug !== undefined && slug !== current?.slug) stmts.push(...redirectStatements(current?.slug ?? null, slug, current?.status === 'published'));
-  if (gallery) {
-    stmts.push(db.delete(modelMedia).where(eq(modelMedia.modelId, modelId)));
-    if (gallery.length) stmts.push(db.insert(modelMedia).values(gallery.map((g) => ({ modelId, mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort }))));
-  }
-  if (stmts.length) await db.batch(stmts as [any, ...any[]]);
+  const [inserted] = await db.batch([
+    db.insert(models).values({ status: 'draft', ...values } as typeof models.$inferInsert).returning({ id: models.id }),
+    ...redirectStatements(null, slug!, false),
+  ] as [any, ...any[]]);
   await bumpContentVersion();
-  return { id: modelId, updatedAt: next };
+  return { id: (inserted as { id: number }[])[0].id, updatedAt: next };
 }
 
 async function variantBlock(variantId: number, modelId: number, code: string): Promise<string | null> {
@@ -326,12 +352,10 @@ export async function deleteVariant(id: number, updatedAt?: string): Promise<{ u
   if (!v) throw new ValidationError({ _form: 'Tipe tidak ditemukan.' });
   const block = await variantBlock(v.id, v.modelId, v.code);
   if (block) throw new ValidationError({ _form: block });
-  const claim = updatedAt === undefined
-    ? await claimModel(v.modelId, (await db.select({ u: models.updatedAt }).from(models).where(eq(models.id, v.modelId)).get())!.u)
-    : await claimModel(v.modelId, updatedAt);
-  await db.delete(variants).where(eq(variants.id, id)).run();
+  const submitted = updatedAt ?? (await db.select({ u: models.updatedAt }).from(models).where(eq(models.id, v.modelId)).get())!.u;
+  const next = await saveClaimed(v.modelId, submitted, [db.delete(variants).where(eq(variants.id, id))]);
   await bumpContentVersion();
-  return { updatedAt: claim.updatedAt };
+  return { updatedAt: next };
 }
 
 /**
@@ -373,16 +397,15 @@ export async function saveVariants(modelId: number, rows: VariantInput[], update
   }
   if (Object.keys(errors).length) throw new ValidationError(errors);
 
-  const claim = await claimModel(modelId, updatedAt);
-  const stmts: any[] = [];
+  const stmts: Query[] = [];
   for (const v of removals) stmts.push(db.delete(variants).where(eq(variants.id, v.id)));
   for (const { row, code } of planned) {
     const values = { name: row.name, grade: row.grade, transmission: row.transmission, tone: row.tone, features: row.features, sort: row.sort };
     stmts.push(row.id ? db.update(variants).set(values).where(eq(variants.id, row.id)) : db.insert(variants).values({ modelId, code, ...values }));
   }
-  if (stmts.length) await db.batch(stmts as [any, ...any[]]);
+  const next = await saveClaimed(modelId, updatedAt, stmts);
   await bumpContentVersion();
-  return { updatedAt: claim.updatedAt };
+  return { updatedAt: next };
 }
 
 /** Replaces the colours of a model. */
@@ -393,15 +416,14 @@ export async function saveColours(modelId: number, rows: ColourInput[], updatedA
   assertFresh(model.u, updatedAt ?? '');
   checkCodes(rows, await modelCodes(modelId));
   await checkMedia(Object.fromEntries(rows.map((r, i) => [rowKey('rows', r, i, 'mediaId'), r.mediaId])), 'image');
-  const claim = await claimModel(modelId, updatedAt);
-  await db.batch([
+  const next = await saveClaimed(modelId, updatedAt, [
     db.delete(colours).where(eq(colours.modelId, modelId)),
-    ...(rows.length ? [db.insert(colours).values(rows.map((r) => ({
+    ...rows.map((r) => db.insert(colours).values({
       modelId, name: r.name, hex1: r.hex1, hex2: r.hex2, mediaId: r.mediaId, variantCodes: r.variantCodes, sort: r.sort,
-    })))] : []),
-  ] as [any, ...any[]]);
+    })),
+  ]);
   await bumpContentVersion();
-  return { updatedAt: claim.updatedAt };
+  return { updatedAt: next };
 }
 
 /** Replaces the specification rows of a model. */
@@ -416,15 +438,14 @@ export async function saveSpecRows(modelId: number, rows: SpecRowInput[], update
     if (r.perVariant && Object.keys(r.perVariant).some((c) => !known.has(c))) errors[rowKey('rows', r, i, 'value')] = UNKNOWN_CODE;
   });
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  const claim = await claimModel(modelId, updatedAt);
-  await db.batch([
+  const next = await saveClaimed(modelId, updatedAt, [
     db.delete(specRows).where(eq(specRows.modelId, modelId)),
-    ...(rows.length ? [db.insert(specRows).values(rows.map((r) => ({
+    ...rows.map((r) => db.insert(specRows).values({
       modelId, groupName: r.groupName, label: r.label, value: r.value, perVariant: r.perVariant, sort: r.sort,
-    })))] : []),
-  ] as [any, ...any[]]);
+    })),
+  ]);
   await bumpContentVersion();
-  return { updatedAt: claim.updatedAt };
+  return { updatedAt: next };
 }
 
 /** Replaces the features of one kind (safety, engine or accessory) of a model. */
@@ -436,13 +457,12 @@ export async function saveFeatures(modelId: number, kind: FeatureKind, rows: Fea
   assertFresh(model.u, updatedAt ?? '');
   checkCodes(rows, await modelCodes(modelId));
   await checkMedia(Object.fromEntries(rows.map((r, i) => [rowKey('rows', r, i, 'mediaId'), r.mediaId])), 'image');
-  const claim = await claimModel(modelId, updatedAt);
-  await db.batch([
+  const next = await saveClaimed(modelId, updatedAt, [
     db.delete(modelFeatures).where(and(eq(modelFeatures.modelId, modelId), eq(modelFeatures.kind, kind))),
-    ...(rows.length ? [db.insert(modelFeatures).values(rows.map((r) => ({
+    ...rows.map((r) => db.insert(modelFeatures).values({
       modelId, kind, title: r.title, description: r.description, mediaId: r.mediaId, variantCodes: r.variantCodes, sort: r.sort,
-    })))] : []),
-  ] as [any, ...any[]]);
+    })),
+  ]);
   await bumpContentVersion();
-  return { updatedAt: claim.updatedAt };
+  return { updatedAt: next };
 }

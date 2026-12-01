@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, CONFLICT_MESSAGE } from '../../src/lib/forms';
 import { getContentVersion, findRedirect } from '../../src/lib/repo/public';
 import {
-  deleteVariant, getModelEditor, saveColours, saveFeatures, saveModel, saveSpecRows, saveVariants,
+  commitClaimed, deleteVariant, getModelEditor, saveColours, saveFeatures, saveModel, saveSpecRows, saveVariants,
 } from '../../src/lib/repo/admin/models';
 import { deleteCategory, saveCategory } from '../../src/lib/repo/admin/categories';
 import { changeOwnPassword, resetAdminPassword } from '../../src/lib/repo/admin/accounts';
@@ -76,6 +76,62 @@ describe('saveModel', () => {
   it('rejects a duplicate slug', async () => {
     await newModel('ertiga');
     await expect(newModel('ertiga')).rejects.toMatchObject({ errors: { slug: 'Slug sudah dipakai.' } });
+  });
+});
+
+describe('atomic saves', () => {
+  async function publishedWithGallery() {
+    const r = await newModel('ertiga', 'published');
+    const mediaId = (await first<{ id: number }>("SELECT id FROM media WHERE kind = 'image' ORDER BY id LIMIT 1"))!.id;
+    const s = await saveModel({ id: r.id, gallery: [{ mediaId, kind: 'exterior', caption: 'Depan', sort: 0 }] }, r.updatedAt);
+    return { id: r.id, updatedAt: s.updatedAt, mediaId };
+  }
+  const snapshot = async (id: number) => ({
+    model: await first('SELECT slug, name, hero_media_id, updated_at FROM models WHERE id = ?', id),
+    redirects: (await env.DB.prepare('SELECT from_path, to_path FROM redirects ORDER BY from_path').all()).results,
+    gallery: (await env.DB.prepare('SELECT media_id, kind, caption FROM model_media WHERE model_id = ? ORDER BY id').bind(id).all()).results,
+  });
+
+  it('a stale save changes nothing (slug, redirects, gallery untouched)', async () => {
+    const m = await publishedWithGallery();
+    const stale = m.updatedAt;
+    const fresh = await saveModel({ id: m.id, name: 'Ertiga Baru' }, stale);
+    const before = await snapshot(m.id);
+    await expect(saveModel({ id: m.id, slug: 'all-new-ertiga', heroMediaId: m.mediaId, gallery: [] }, stale)).rejects.toBeInstanceOf(ConflictError);
+    expect(await snapshot(m.id)).toEqual(before);
+    expect((before.model as { updated_at: string }).updated_at).toBe(fresh.updatedAt);
+  });
+
+  it('a save that loses the race after the freshness check changes nothing', async () => {
+    const m = await publishedWithGallery();
+    const before = await snapshot(m.id);
+    // Simulates the window between reading updated_at and writing: the claim matches no row.
+    const claim = env.DB.prepare("UPDATE models SET slug = 'all-new-ertiga', updated_at = ? WHERE id = ? AND updated_at = ?")
+      .bind('2099-01-01T00:00:00.000Z', m.id, '2000-01-01T00:00:00.000Z');
+    const { getDb } = await import('../../src/lib/db');
+    const { modelMedia, redirects } = await import('../../src/db/schema');
+    const { eq } = await import('drizzle-orm');
+    const db = getDb();
+    await expect(commitClaimed(m.id, '2000-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z', claim, [
+      db.insert(redirects).values({ fromPath: '/mobil/ertiga/', toPath: '/mobil/all-new-ertiga/' }),
+      db.delete(modelMedia).where(eq(modelMedia.modelId, m.id)),
+    ])).rejects.toBeInstanceOf(ConflictError);
+    expect(await snapshot(m.id)).toEqual(before);
+  });
+
+  it('a failing follow-up rolls back the slug change and the redirect', async () => {
+    const m = await publishedWithGallery();
+    const before = await snapshot(m.id);
+    // Media 999999 does not exist: the gallery insert violates the foreign key inside the batch.
+    const { getDb } = await import('../../src/lib/db');
+    const { modelMedia } = await import('../../src/db/schema');
+    const next = '2099-01-01T00:00:00.000Z';
+    const old = (before.model as { updated_at: string }).updated_at;
+    const claim = env.DB.prepare("UPDATE models SET slug = 'all-new-ertiga', updated_at = ? WHERE id = ? AND updated_at = ?").bind(next, m.id, old);
+    await expect(commitClaimed(m.id, old, next, claim, [
+      getDb().insert(modelMedia).values({ modelId: m.id, mediaId: 999999, kind: 'exterior', caption: null, sort: 0 }),
+    ])).rejects.toThrow();
+    expect(await snapshot(m.id)).toEqual(before);
   });
 });
 
