@@ -14,7 +14,7 @@ const nav: { label: string; href: string; ready: boolean }[] = [
   { label: 'Mobil', href: '/admin/mobil/', ready: true },
   { label: 'Kategori', href: '/admin/kategori/', ready: true },
   { label: 'Media', href: '/admin/media/', ready: true },
-  { label: 'Harga OTR', href: '/admin/harga/', ready: false },
+  { label: 'Harga OTR', href: '/admin/harga/', ready: true },
   { label: 'Artikel', href: '/admin/artikel/', ready: false },
   { label: 'Promo', href: '/admin/promo/', ready: false },
   { label: 'Pengaturan', href: '/admin/pengaturan/', ready: false },
@@ -108,7 +108,7 @@ const section = (href: string) => href === '/admin/' ? path === '/admin/' : path
   .admin .check { display: flex; gap: .5rem; align-items: center; font-weight: 600; }
   .admin .check input { width: 1.25rem; height: 1.25rem; }
   .admin .badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .85rem; background: var(--surface); border: 1px solid var(--line); }
-  .admin .badge.published { background: #e8f5ec; border-color: #a9d5b5; }
+  .admin .badge.published, .admin .badge.verified { background: #e8f5ec; border-color: #a9d5b5; }
   .admin .badge.review { background: #fff4d6; border-color: #e9cf7d; }
   .admin section.panel { margin-top: 1.5rem; }
   .admin section.panel > h2 { font-size: 1.25rem; margin: 0 0 .75rem; }

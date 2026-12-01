@@ -1,0 +1,63 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError, statusLabel } from '../../../lib/repo/admin/common';
+import {
+  copyPricesToNewPeriod, copySchema, latestPricePeriod, listPriceModels, priceHeading,
+} from '../../../lib/repo/admin/prices';
+import { dateLabel } from '../../../lib/domain';
+
+let errors: Record<string, string> = {};
+let alert = '';
+let effective = '';
+if (Astro.request.method === 'POST') {
+  const raw = await readNestedForm(Astro.request);
+  effective = typeof raw?.effective === 'string' ? raw.effective : '';
+  try {
+    const parsed = await validate(raw, copySchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    const n = await copyPricesToNewPeriod('all', parsed.data.effective);
+    return Astro.redirect(`/admin/harga/?disalin=${n}`, 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? ''; Astro.response.status = 400; }
+    else throw e;
+  }
+}
+const copied = Astro.url.searchParams.get('disalin');
+const [rows, latest] = await Promise.all([listPriceModels(), latestPricePeriod()]);
+---
+<AdminLayout title="Harga OTR">
+  <div class="head">
+    <h1>{priceHeading(latest?.region ?? null, latest?.effective ?? null)}</h1>
+    <a class="button secondary" href="/admin/harga/wilayah/">Kelola wilayah</a>
+  </div>
+  {copied !== null && <p class="ok" role="status">{copied === '0' ? 'Tidak ada harga baru yang disalin.' : `${copied} harga disalin sebagai draf.`}</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  {rows.length ? (
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Mobil</th><th scope="col">Status mobil</th><th scope="col">Tipe</th><th scope="col">Terverifikasi</th><th scope="col">Draf</th><th scope="col">Terbaru berlaku</th></tr></thead>
+        <tbody>
+          {rows.map(m => (
+            <tr>
+              <th scope="row"><a href={`/admin/harga/${m.id}/`}>{m.name}</a></th>
+              <td><span class:list={['badge', m.status]}>{statusLabel(m.status)}</span></td>
+              <td>{m.variantCount}</td>
+              <td>{m.verifiedCount}</td>
+              <td>{m.draftCount}</td>
+              <td>{m.latestEffective ? dateLabel(m.latestEffective) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p class="card">Belum ada mobil.</p>}
+  <form class="card" method="post" novalidate style="margin-top:1.5rem">
+    <h2>Salin semua harga ke periode baru</h2>
+    <p class="muted">Menyalin harga terverifikasi yang sedang berlaku dari semua mobil sebagai draf dengan tanggal berlaku baru. Periksa dan verifikasi setiap harga sebelum tampil di situs.</p>
+    <Field name="effective" label="Tanggal berlaku baru" type="date" required value={effective} error={errors.effective} />
+    <div class="actions"><button type="submit">Salin ke periode baru</button></div>
+  </form>
+</AdminLayout>

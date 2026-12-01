@@ -1,0 +1,181 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import {
+  copyPricesToNewPeriod, copySchema, deletePrice, getPrice, getPriceGrid, priceHeading, priceSchema, priceStatusLabel,
+  PRICE_STATUSES, PRICE_STATUS_LABEL, savePrice, type PriceRowAdmin,
+} from '../../../lib/repo/admin/prices';
+import { dateLabel, idr } from '../../../lib/domain';
+
+const modelId = /^\d+$/.test(Astro.params.modelId ?? '') ? Number(Astro.params.modelId) : 0;
+const grid = modelId ? await getPriceGrid(modelId) : null;
+if (!grid) return Astro.rewrite('/404/');
+const base = `/admin/harga/${modelId}/`;
+
+const q = Astro.url.searchParams;
+const editId = /^\d+$/.test(q.get('harga') ?? '') ? Number(q.get('harga')) : undefined;
+let editing: PriceRowAdmin | null = editId ? await getPrice(editId) : null;
+if (editing && editing.modelId !== modelId) editing = null;
+
+let values: Record<string, unknown> = editing
+  ? { variantId: editing.variantId, regionId: editing.regionId, idr: new Intl.NumberFormat('id-ID').format(editing.idr), effective: editing.effective,
+      expires: editing.expires ?? '', status: editing.status, sourceUrl: editing.sourceUrl ?? '', sourceLabel: editing.sourceLabel ?? '', terms: editing.terms ?? '' }
+  : { variantId: q.get('tipe') ?? '', regionId: q.get('wilayah') ?? '', idr: '', effective: '', expires: '', status: 'draft', sourceUrl: '', sourceLabel: '', terms: '' };
+let updatedAt = editing?.updatedAt ?? '';
+let errors: Record<string, string> = {};
+let alert = '';
+let formId = editing?.id;
+let copyError = '';
+let copyEffective = '';
+let showForm = !!editing || q.has('tipe') || q.has('wilayah') || q.has('baru');
+
+if (Astro.request.method === 'POST') {
+  const raw = await readNestedForm(Astro.request);
+  const submittedAt = typeof raw?.updated_at === 'string' ? raw.updated_at : '';
+  const idRaw = typeof raw?.id === 'string' ? raw.id : '';
+  const id = /^\d+$/.test(idRaw) ? Number(idRaw) : undefined;
+  const action = raw?._action;
+  try {
+    if (action === 'salin') {
+      copyEffective = typeof raw?.effective === 'string' ? raw.effective : '';
+      try {
+        const parsed = await validate(raw, copySchema);
+        if (!parsed.ok) throw new ValidationError(parsed.errors);
+        const n = await copyPricesToNewPeriod(modelId, parsed.data.effective);
+        return Astro.redirect(`${base}?disalin=${n}`, 303);
+      } catch (e) {
+        if (e instanceof ValidationError) { copyError = e.errors.effective ?? e.message; Astro.response.status = 400; }
+        else throw e;
+      }
+    } else if (action === 'hapus' && id) {
+      await deletePrice(id, submittedAt);
+      return Astro.redirect(`${base}?dihapus=1`, 303);
+    } else {
+      showForm = true; formId = id;
+      const parsed = await validate(raw, priceSchema);
+      if (!parsed.ok) throw new ValidationError(parsed.errors);
+      await savePrice({ id, modelId, ...parsed.data }, submittedAt || null);
+      return Astro.redirect(`${base}?disimpan=1`, 303);
+    }
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? ''; Astro.response.status = 400; }
+    else throw e;
+    if (raw && action !== 'salin') values = raw;
+    updatedAt = submittedAt;
+  }
+}
+
+const saved = q.has('disimpan');
+const deleted = q.has('dihapus');
+const copied = q.get('disalin');
+const v = (k: string) => (values[k] == null ? '' : String(values[k]));
+const regionName = new Map(grid.regions.map(x => [x.id, x.name]));
+const cell = (variantId: number, regionId: number) =>
+  grid.prices.filter(p => p.variantId === variantId && p.regionId === regionId)
+    .sort((a, b) => b.effective.localeCompare(a.effective) || b.id - a.id);
+const newest = [...grid.prices].sort((a, b) => b.effective.localeCompare(a.effective) || b.id - a.id)[0];
+const heading = priceHeading(newest ? regionName.get(newest.regionId) ?? null : null, newest?.effective ?? null);
+---
+<AdminLayout title={`Harga ${grid.model.name}`}>
+  <p><a href="/admin/harga/">← Semua mobil</a></p>
+  <div class="head">
+    <h1>{heading}<span class="muted"> · {grid.model.name}</span></h1>
+    <a class="button" href={`${base}?baru=1#form-harga`}>Tambah harga</a>
+  </div>
+  {saved && <p class="ok" role="status">Harga disimpan.</p>}
+  {deleted && <p class="ok" role="status">Harga dihapus.</p>}
+  {copied !== null && <p class="ok" role="status">{copied === '0' ? 'Tidak ada harga baru yang disalin.' : `${copied} harga disalin sebagai draf.`}</p>}
+  {alert && !showForm && <p class="alert" role="alert">{alert}</p>}
+
+  {grid.variants.length === 0 && <p class="card">Mobil ini belum punya tipe. Tambahkan tipe di <a href={`/admin/mobil/${modelId}/#tipe`}>editor mobil</a> terlebih dahulu.</p>}
+  {grid.variants.length > 0 && grid.regions.length === 0 && <p class="card">Belum ada wilayah. <a href="/admin/harga/wilayah/">Tambahkan wilayah</a> terlebih dahulu.</p>}
+  {grid.variants.length > 0 && grid.regions.length > 0 && (
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel harga per tipe dan wilayah">
+      <table class="price-grid">
+        <thead><tr><th scope="col">Tipe</th>{grid.regions.map(r => <th scope="col">{r.name}</th>)}</tr></thead>
+        <tbody>
+          {grid.variants.map(vr => (
+            <tr>
+              <th scope="row">{vr.name}<br /><span class="muted">{vr.transmission}</span></th>
+              {grid.regions.map(r => (
+                <td>
+                  {cell(vr.id, r.id).map(p => (
+                    <div class="price-cell">
+                      <a href={`${base}?harga=${p.id}#form-harga`} aria-label={`Ubah harga ${vr.name} ${r.name} berlaku ${dateLabel(p.effective)}`}>{idr(p.idr)}</a>
+                      <span class:list={['badge', p.status]}>{priceStatusLabel(p.status)}</span>
+                      <span class="muted">Berlaku {dateLabel(p.effective)}{p.expires && <> sampai {dateLabel(p.expires)}</>}</span>
+                      {(p.terms || p.sourceUrl) && (
+                        <details>
+                          <summary>Ketentuan</summary>
+                          {p.terms && <p>{p.terms}</p>}
+                          {p.sourceUrl && <p><a href={p.sourceUrl} rel="noopener noreferrer">{p.sourceLabel || p.sourceUrl}</a></p>}
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                  <a class="muted" href={`${base}?tipe=${vr.id}&wilayah=${r.id}#form-harga`}>Tambah<span class="sr-only"> harga {vr.name} {r.name}</span></a>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {showForm && grid.variants.length > 0 && (
+    <form class="card" id="form-harga" method="post" action={base} novalidate style="margin-top:1.5rem">
+      <h2>{formId ? 'Ubah harga' : 'Harga baru'}</h2>
+      {alert && <p class="alert" role="alert">{alert}</p>}
+      {!alert && Object.keys(errors).length > 0 && <p class="alert" role="alert">Periksa isian yang ditandai.</p>}
+      <input type="hidden" name="id" value={formId ?? ''} />
+      <input type="hidden" name="updated_at" value={updatedAt} />
+      <label for="f-variantId">Tipe</label>
+      <select id="f-variantId" name="variantId" required aria-invalid={errors.variantId ? 'true' : undefined}>
+        <option value="">Pilih tipe</option>
+        {grid.variants.map(x => <option value={x.id} selected={v('variantId') === String(x.id)}>{x.name}</option>)}
+      </select>
+      {errors.variantId && <p class="field-error">{errors.variantId}</p>}
+      <label for="f-regionId">Wilayah</label>
+      <select id="f-regionId" name="regionId" required aria-invalid={errors.regionId ? 'true' : undefined}>
+        <option value="">Pilih wilayah</option>
+        {grid.regions.map(x => <option value={x.id} selected={v('regionId') === String(x.id)}>{x.name}</option>)}
+      </select>
+      {errors.regionId && <p class="field-error">{errors.regionId}</p>}
+      <Field name="idr" label="Harga OTR (rupiah)" required value={v('idr')} error={errors.idr} inputmode="numeric" autocomplete="off"
+        hint="Angka saja, misalnya 285000000 atau 285.000.000." />
+      <Field name="effective" label="Berlaku sejak" type="date" required value={v('effective')} error={errors.effective} />
+      <Field name="expires" label="Berlaku sampai" type="date" value={v('expires')} error={errors.expires}
+        hint="Tanggal terakhir harga ini berlaku (termasuk hari itu)." />
+      <label for="f-status">Status</label>
+      <select id="f-status" name="status" required aria-invalid={errors.status ? 'true' : undefined}>
+        {PRICE_STATUSES.map(s => <option value={s} selected={v('status') === s}>{PRICE_STATUS_LABEL[s]}</option>)}
+      </select>
+      {errors.status && <p class="field-error">{errors.status}</p>}
+      <Field name="terms" label="Ketentuan" textarea value={v('terms')} error={errors.terms} maxlength={500} />
+      <Field name="sourceUrl" label="Alamat sumber" type="url" value={v('sourceUrl')} error={errors.sourceUrl} />
+      <Field name="sourceLabel" label="Nama sumber" value={v('sourceLabel')} error={errors.sourceLabel} maxlength={120} />
+      <div class="actions">
+        <button type="submit" name="_action" value="simpan">Simpan harga</button>
+        {formId && <button type="submit" name="_action" value="hapus" class="danger">Hapus harga</button>}
+        <a class="button secondary" href={base}>Batal</a>
+      </div>
+    </form>
+  )}
+
+  <form class="card" method="post" action={base} novalidate style="margin-top:1.5rem">
+    <input type="hidden" name="_action" value="salin" />
+    <h2>Salin ke periode baru</h2>
+    <p class="muted">Menyalin harga terverifikasi yang sedang berlaku untuk {grid.model.name} sebagai draf dengan tanggal berlaku baru.</p>
+    <Field name="effective" label="Tanggal berlaku baru" type="date" required value={copyEffective} error={copyError} />
+    <div class="actions"><button type="submit">Salin ke periode baru</button></div>
+  </form>
+</AdminLayout>
+<style>
+  .price-cell { margin-bottom: .75rem; display: flex; flex-direction: column; gap: .15rem; min-width: 11rem; align-items: flex-start; }
+  .price-cell > a { font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+  td > a.muted { display: inline-flex; min-height: 44px; align-items: center; }
+</style>
