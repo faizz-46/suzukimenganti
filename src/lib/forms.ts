@@ -69,15 +69,43 @@ export const toArray = (v: unknown) => (v === undefined || v === null || v === '
 
 export type FormResult<T> = { ok: true; data: T } | { ok: false; errors: Record<string, string> };
 
-/** Parses a POSTed form with a zod schema. Errors are keyed by field path (`a.0.b`), first message per field. */
-export async function parseForm<S extends z.ZodType>(request: Request, schema: S): Promise<FormResult<z.output<S>>> {
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return { ok: false, errors: { _form: 'Formulir tidak dapat dibaca. Coba kirim ulang.' } };
+const UNREADABLE = 'Formulir tidak dapat dibaca. Coba kirim ulang.';
+const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
+/**
+ * Turns dotted field names into nested objects: `rows.0.name` → `{ rows: { '0': { name } } }`.
+ * Numeric segments stay object keys (not arrays), so error paths keep matching the field names
+ * even after blank rows are dropped. Repeated fields (checkboxes) stay arrays.
+ */
+export function nestFields(flat: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(flat)) {
+    const parts = name.split('.');
+    if (parts.some((p) => !p || UNSAFE_KEYS.has(p))) continue;
+    let node = out;
+    for (const part of parts.slice(0, -1)) {
+      const next = node[part];
+      if (!next || typeof next !== 'object' || Array.isArray(next)) node[part] = {};
+      node = node[part] as Record<string, unknown>;
+    }
+    node[parts[parts.length - 1]] = value;
   }
-  const result = await schema.safeParseAsync(formObject(form), { error: (issue) => indonesianMessage(issue as Issue) });
+  return out;
+}
+
+/** Reads a POSTed form as a nested object (see nestFields), or null when the body cannot be read. */
+export async function readNestedForm(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    return nestFields(formObject(await request.formData()));
+  } catch {
+    return null;
+  }
+}
+
+/** Validates an already-read form object. Errors are keyed by field path (`rows.0.name`), first message per field. */
+export async function validate<S extends z.ZodType>(input: unknown, schema: S): Promise<FormResult<z.output<S>>> {
+  if (input === null) return { ok: false, errors: { _form: UNREADABLE } };
+  const result = await schema.safeParseAsync(input, { error: (issue) => indonesianMessage(issue as Issue) });
   if (result.success) return { ok: true, data: result.data };
   const errors: Record<string, string> = {};
   for (const issue of result.error.issues) {
@@ -85,6 +113,17 @@ export async function parseForm<S extends z.ZodType>(request: Request, schema: S
     errors[key] ??= issue.message;
   }
   return { ok: false, errors };
+}
+
+/** Parses a POSTed form with a zod schema. Errors are keyed by field path (`a.0.b`), first message per field. */
+export async function parseForm<S extends z.ZodType>(request: Request, schema: S): Promise<FormResult<z.output<S>>> {
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return { ok: false, errors: { _form: UNREADABLE } };
+  }
+  return validate(formObject(form), schema);
 }
 
 /** Post-login target: only same-site `/admin/...` paths (never the login page itself); otherwise `/admin/`. */
