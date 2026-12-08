@@ -1,0 +1,18 @@
+{
+  "headline": "Temukan Suzuki Anda.",
+  "description": "Temukan pilihan mobil Suzuki, informasi harga, promo terbaru, dan kemudahan pembelian bersama Buana Indomobil Trada.",
+  "caption": "Suzuki Fronx",
+  "primaryCta": "Jelajahi Mobil",
+  "secondaryCta": "Lihat Daftar Harga",
+  "contactCta": "Konsultasi via WhatsApp",
+  "sections": {
+    "catalogue": true,
+    "funding": true,
+    "promotions": true,
+    "profile": true,
+    "process": true,
+    "articles": true,
+    "faq": true,
+    "contact": true
+  }
+}

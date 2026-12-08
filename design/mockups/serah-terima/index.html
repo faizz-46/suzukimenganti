@@ -1,0 +1,180 @@
+<!doctype html>
+<!--
+ARAH C · SERAH TERIMA (Handover day)
+
+Token system
+  Colour (5)
+    Lila   #F3F0F8  Soft lilac page background: calm, not the usual cream.
+    Putih  #FFFFFF  Large rounded panels that hold the car cutouts.
+    Plum   #2B1A3F  Text, the Sales Head band, engine panels, footer.
+    Pita   #C92A52  Ribbon red, from the bow on a new car. Only for the main action (WhatsApp).
+    Emas   #F0B23B  Key-tag gold. Only for prices (the hanging key tags) and the final buying step.
+  Type
+    Plus Jakarta Sans (one family, drawn by an Indonesian foundry for Jakarta). 800 with tight
+    negative tracking for display, very large on the model name (up to 15rem); 600–700 for
+    buttons and labels; 400 for body at 17px / 1.6. Tabular numerals for prices.
+  Layout
+    Photo-led and personal. The homepage opens on a full-bleed photo of someone walking up to
+    their new Fronx, the headline set huge in white at the bottom left, and a gold key tag
+    hanging in the photo with the starting price. Every model sits on a big white panel with its
+    own key tag hanging from the top edge. Radii vary by role: panels 32px, buttons pills, the
+    Sales Head portrait an arch. The model page sets "Fronx" so large it overlaps the car panel;
+    "Pilih Tipe" uses native radio buttons to switch type and show that type's colours.
+
+      [ full-bleed photo ......................... (gold key tag) ]
+      [ Temukan                                                    ]
+      [ Suzuki Anda.        [Lihat mobil] [WhatsApp]               ]
+      ( Mobil Penumpang | Kendaraan Niaga )
+      [ white panel  (tag) ]   [ white panel  (tag) ]
+      [ white wide panel: New Carry                 (tag) ]
+
+  Principles
+    1. One memorable thing: the key tag. It only ever carries a price, area and date.
+    2. Red asks you to act, gold tells you a price; neither is used for decoration.
+    3. Warm and human: real photos, a named person, the handover as the end of the journey.
+    4. Soft shapes with a reason (pill buttons, arch portrait); one shadow, only under key tags.
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Suzuki | Buana Indomobil Trada | Arah C: Serah Terima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="mock-note"><div class="wrap"><span>Mockup arah visual C, Serah Terima: beranda. Harga berlabel “contoh” bukan harga resmi.</span><a href="../index.html">Semua arah</a></div></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">Suzuki | Buana Indomobil Trada<small>Logo sementara</small></a>
+    <nav class="nav" aria-label="Menu utama"><a href="#mobil">Mobil</a><a href="model.html#harga">Harga OTR</a><a href="model.html#harga">Simulasi Kredit</a><a href="#promo">Promo</a><a href="#artikel">Artikel</a><a href="#kontak">Kontak</a></nav>
+    <a class="pill red" href="#kontak">WhatsApp</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="hero-photo" src="../media/hero.webp" width="1600" height="682" alt="Seseorang berjalan mendekati Suzuki Fronx hitam miliknya">
+    <p class="tag"><small>Fronx mulai</small><strong>Rp 259.000.000<span class="contoh">contoh</span></strong><span class="area">OTR Jakarta, Des 2026</span></p>
+    <div class="hero-text"><div class="wrap">
+      <h1 id="hero-title">Temukan Suzuki Anda.</h1>
+      <p class="lead">Pilih mobil, cek harga OTR, lalu ngobrol langsung dengan Sales Head Buana Indomobil Trada sampai kunci ada di tangan Anda.</p>
+      <div class="actions"><a class="pill red" href="#kontak">Konsultasi via WhatsApp</a><a class="pill light" href="#mobil">Jelajahi Mobil</a></div>
+    </div></div>
+  </section>
+
+  <section class="sec" id="mobil" aria-labelledby="mobil-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><h2 id="mobil-title">Pilih mobil Anda</h2><p class="sub">Harga mulai untuk OTR Jakarta, berlaku 1–31 Desember 2026 (WIB).</p></div>
+        <nav class="switch" aria-label="Kategori"><a class="on" href="#mobil">Mobil Penumpang</a><a href="#niaga">Kendaraan Niaga</a></nav>
+      </div>
+      <p class="group-label">Mobil Penumpang</p>
+      <div class="models">
+        <a class="car" href="model.html">
+          <p class="tag"><small>Mulai</small><strong>Rp 259.000.000<span class="contoh">contoh</span></strong><span class="area">OTR Jakarta, Des 2026</span></p>
+          <img src="../media/fronx.webp" width="850" height="520" alt="Suzuki Fronx">
+          <h3>Fronx</h3><p>SUV kompak untuk mobilitas sehari-hari. Lima tipe.</p><span class="more">Lihat Fronx</span>
+        </a>
+        <a class="car" href="model.html">
+          <p class="tag"><small>Mulai</small><strong>Rp 270.500.000<span class="contoh">contoh</span></strong><span class="area">OTR Jakarta, Des 2026</span></p>
+          <img src="../media/xl7.webp" width="850" height="520" alt="Suzuki XL7 Hybrid">
+          <h3>XL7 Hybrid</h3><p>SUV keluarga untuk tujuh penumpang.</p><span class="more">Lihat XL7 Hybrid</span>
+        </a>
+      </div>
+      <div class="niaga" id="niaga">
+        <p class="group-label">Kendaraan Niaga</p>
+        <a class="car wide" href="model.html">
+          <p class="tag"><small>Mulai</small><strong>Rp 165.000.000<span class="contoh">contoh</span></strong><span class="area">OTR Jakarta, Des 2026</span></p>
+          <img src="../media/carry.webp" width="850" height="520" alt="Suzuki New Carry Pick Up">
+          <div><h3>New Carry Pick Up</h3><p>Pikap untuk usaha. Cocokkan jenis bak dan kemampuan angkut dengan barang dan rute harian Anda.</p><span class="more">Lihat New Carry</span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="promo" aria-labelledby="promo-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="promo">
+        <img src="../media/hero-800.webp" width="800" height="511" alt="Suzuki Fronx dalam foto kampanye" loading="lazy">
+        <div class="txt">
+          <h2 id="promo-title">Contoh format kampanye Suzuki</h2>
+          <p>Penawaran, tanggal berlaku dan syarat ditambahkan setelah diverifikasi.</p>
+          <p class="until">Berakhir 31 Desember 2026, 23.59 WIB <span class="contoh" style="background:var(--emas);color:var(--plum)">contoh</span></p>
+          <a class="pill red" href="#kontak">Tanyakan promo ini</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sales" aria-labelledby="sales-title">
+    <div class="wrap">
+      <div class="portrait" aria-hidden="true">Foto Sales Head<br>(menunggu izin)</div>
+      <div>
+        <h2 id="sales-title" class="hello">Halo, saya yang akan membalas WhatsApp Anda.</h2>
+        <p class="who">[Nama Sales Head]</p>
+        <p class="role">Sales Head, Buana Indomobil Trada</p>
+        <div class="actions"><a class="pill red" href="#kontak">Chat di WhatsApp</a><a class="pill light" href="model.html">Jadwalkan test drive</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="steps-title">
+    <div class="wrap">
+      <div class="sec-head"><div><h2 id="steps-title">Dari pilih mobil sampai terima kunci</h2></div></div>
+      <ol class="journey">
+        <li><span class="n">1</span><div><h3>Pilih model dan tipe</h3><p>Bandingkan tipe, warna dan spesifikasi.</p></div></li>
+        <li><span class="n">2</span><div><h3>Cek harga OTR wilayah Anda</h3><p>Harga berbeda per wilayah dan tanggal berlaku.</p></div></li>
+        <li><span class="n">3</span><div><h3>Test drive</h3><p>Atur jadwal di dealer atau di dekat rumah.</p></div></li>
+        <li><span class="n">4</span><div><h3>Tunai atau kredit</h3><p>Hitung uang muka dan angsuran dengan simulasi.</p></div></li>
+        <li><span class="n">5</span><div><h3>Serah terima</h3><p>Kunci diserahkan setelah dokumen lengkap.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="artikel" aria-labelledby="art-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="art-title">Panduan sebelum membeli</h2><a href="#artikel">Semua artikel</a></div>
+      <div class="arts">
+        <a class="art" href="#"><img src="../media/cabin.webp" width="960" height="409" alt="" loading="lazy"><p class="cat">Harga dan pembiayaan</p><h3>Apa saja yang perlu dicek pada harga OTR?</h3><p class="d">Tanyakan wilayah registrasi, masa berlaku penawaran, dan apa saja yang termasuk di dalam harga.</p></a>
+        <div class="stack">
+          <a class="art" href="#"><img class="cut" src="../media/fronx.webp" width="850" height="520" alt="" loading="lazy"><div><p class="cat">Pembelian mobil</p><h3>Cara membandingkan penawaran kredit mobil</h3></div></a>
+          <a class="art" href="#"><img class="cut" src="../media/xl7.webp" width="850" height="520" alt="" loading="lazy"><div><p class="cat">Panduan memilih mobil</p><h3>Persiapan sebelum mencoba mobil keluarga</h3></div></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="faq-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head"><h2 id="faq-title">Pertanyaan yang sering diajukan</h2></div>
+      <div class="faq">
+        <details open><summary>Apa saja yang termasuk dalam harga OTR?</summary><p>Harga OTR (on the road) sudah termasuk biaya surat kendaraan untuk wilayah registrasi yang disebutkan. Pastikan wilayah dan tanggal berlaku sesuai dengan alamat Anda.</p></details>
+        <details><summary>Bisakah test drive di dekat rumah?</summary><p>Tanyakan jadwal dan lokasi test drive melalui WhatsApp. Ketersediaan unit dikonfirmasi oleh Sales Head.</p></details>
+        <details><summary>Berapa uang muka untuk kredit?</summary><p>Uang muka dan angsuran tergantung tipe, tenor dan perusahaan pembiayaan. Gunakan simulasi kredit untuk perkiraan awal.</p></details>
+        <details><summary>Apakah bisa tukar tambah?</summary><p>Kirim data mobil lama Anda melalui WhatsApp untuk ditanyakan ke Sales Head.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="kontak" aria-labelledby="kontak-title" style="padding-top:0">
+    <div class="wrap contact">
+      <div class="card">
+        <h2 id="kontak-title">Mampir atau chat dulu</h2>
+        <dl>
+          <div><dt>Alamat</dt><dd>[Alamat dealer menunggu verifikasi]</dd></div>
+          <div><dt>Jam buka</dt><dd>Senin–Sabtu, 08.00–17.00 WIB<span class="contoh">contoh</span></dd></div>
+          <div><dt>WhatsApp Sales Head</dt><dd>[Nomor menunggu verifikasi]</dd></div>
+        </dl>
+        <a class="pill red" href="#kontak">Konsultasi via WhatsApp</a>
+      </div>
+      <div class="map">Peta lokasi dealer<br>(ditambahkan setelah alamat diverifikasi)</div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap"><span>Suzuki | Buana Indomobil Trada. Mockup untuk peninjauan pemilik.</span><a href="#">Kebijakan privasi</a></div></footer>
+</body>
+</html>

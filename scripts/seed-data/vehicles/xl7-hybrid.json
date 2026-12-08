@@ -1,0 +1,118 @@
+{
+  "name": "XL7 Hybrid",
+  "category": "SUV keluarga",
+  "description": "Pilihan SUV untuk kebutuhan keluarga.",
+  "overview": "Saat membandingkan tipe, perhatikan pengaturan kursi, ruang untuk barang dan fitur yang dicantumkan pada spesifikasi resmi.",
+  "status": "review",
+  "source": {
+    "url": "https://www.suzuki.co.id/automobile/new-xl7-hybrid",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia"
+  },
+  "hero": {
+    "src": "/media/review/xl7.webp",
+    "alt": "Tampilan Suzuki XL7 Hybrid",
+    "width": 850,
+    "height": 520,
+    "rights": "reference"
+  },
+  "exterior": [
+    {
+      "src": "/media/review/xl7.webp",
+      "alt": "Tampilan Suzuki XL7 Hybrid",
+      "width": 850,
+      "height": 520,
+      "rights": "reference"
+    }
+  ],
+  "priority": 1,
+  "specSource": {
+    "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia, penyegaran XL7 2026"
+  },
+  "specifications": [
+    {
+      "label": "Kapasitas",
+      "value": "7 penumpang"
+    },
+    {
+      "label": "Mesin",
+      "value": "K15B, 1.500 cc"
+    },
+    {
+      "label": "Sistem hybrid",
+      "value": "SHVS pada Alpha Hybrid dan Beta Hybrid"
+    }
+  ],
+  "variants": [
+    {
+      "id": "new-alpha-hybrid-at",
+      "name": "New Alpha Hybrid AT",
+      "transmission": "Otomatis",
+      "features": [
+        {
+          "label": "Fitur",
+          "value": "Kamera 360°, TPMS dan DVR"
+        }
+      ],
+      "source": {
+        "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, penyegaran XL7 2026"
+      }
+    },
+    {
+      "id": "new-beta-hybrid-at",
+      "name": "New Beta Hybrid AT",
+      "transmission": "Otomatis",
+      "features": [
+        {
+          "label": "Sistem",
+          "value": "SHVS"
+        }
+      ],
+      "source": {
+        "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, penyegaran XL7 2026"
+      }
+    }
+  ],
+  "colours": [
+    {
+      "name": "Marble Black",
+      "variantIds": [
+        "new-alpha-hybrid-at",
+        "new-beta-hybrid-at"
+      ],
+      "source": {
+        "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, penyegaran XL7 2026"
+      }
+    },
+    {
+      "name": "Pearl Snow White",
+      "variantIds": [
+        "new-beta-hybrid-at"
+      ],
+      "source": {
+        "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, penyegaran XL7 2026"
+      }
+    },
+    {
+      "name": "Ice Grayish Blue / Black",
+      "variantIds": [
+        "new-alpha-hybrid-at"
+      ],
+      "source": {
+        "url": "https://aftersales.suzuki.co.id/news/penyempurnaan-suzuki-xl7-resmi-meluncur-makin-tegas-dengan-fitur-bermakna-1785369602543",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, penyegaran XL7 2026"
+      }
+    }
+  ]
+}

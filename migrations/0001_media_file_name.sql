@@ -1,0 +1,1 @@
+ALTER TABLE `media` ADD `file_name` text;

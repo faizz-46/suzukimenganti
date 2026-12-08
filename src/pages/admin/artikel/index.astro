@@ -1,0 +1,38 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import { listArticlesAdmin } from '../../../lib/repo/admin/articles';
+import { dateLabel } from '../../../lib/domain';
+
+const rows = await listArticlesAdmin(Astro.locals.today);
+---
+<AdminLayout title="Artikel">
+  <div class="head">
+    <h1>Artikel</h1>
+    <p class="actions" style="margin:0">
+      <a class="button secondary" href="/admin/artikel/kategori/">Kategori artikel</a>
+      <a class="button" href="/admin/artikel/baru/">Tambah artikel</a>
+    </p>
+  </div>
+  <p class="muted">Artikel berstatus Terbit dengan tanggal terbit di masa depan berlabel Terjadwal dan tampil mulai tanggal itu (WIB).</p>
+  {rows.length ? (
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Status</th><th scope="col">Tanggal terbit</th><th scope="col">Alamat</th></tr></thead>
+        <tbody>
+          {rows.map(a => (
+            <tr>
+              <th scope="row"><a href={`/admin/artikel/${a.id}/`}>{a.title}</a></th>
+              <td>{a.categoryName ?? '—'}</td>
+              <td><span class:list={['badge', a.scheduled ? 'scheduled' : a.status]}>{a.state}</span></td>
+              <td>{a.publishedOn ? <time datetime={a.publishedOn}>{dateLabel(a.publishedOn)}</time> : '—'}</td>
+              <td>/artikel/{a.slug}/</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p class="card">Belum ada artikel.</p>}
+</AdminLayout>
+<style is:global>
+  .admin .badge.scheduled { background: #e6eefb; border-color: #9db6e0; }
+</style>

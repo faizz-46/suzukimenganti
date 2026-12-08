@@ -1,0 +1,118 @@
+---
+// Media library: upload photos/brochures, edit alt text, caption, credit and rights, delete unused media.
+// Each item is its own form (POST to this page) carrying the row's updated_at.
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
+import { z } from 'astro/zod';
+import { ConflictError, validate } from '../../../lib/forms';
+import { RIGHTS, RIGHTS_LABEL } from '../../../lib/media-rules';
+import { reqId, ValidationError } from '../../../lib/repo/admin/common';
+import { deleteMedia, listMediaAdmin, MediaError, mediaEditSchema, updateMedia } from '../../../lib/repo/admin/media';
+
+const headSchema = z.object({
+  id: reqId,
+  updated_at: z.preprocess((v) => (typeof v === 'string' ? v : ''), z.string()),
+  _action: z.enum(['simpan', 'hapus']),
+});
+
+let failedId = 0;
+let raw: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => null);
+  raw = form ? Object.fromEntries([...form.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : ''])) : {};
+  failedId = Number(raw.id) || 0;
+  try {
+    const head = await validate(form ? raw : null, headSchema);
+    if (!head.ok) throw new ValidationError(head.errors);
+    const { id, updated_at, _action } = head.data;
+    if (_action === 'hapus') {
+      await deleteMedia(id);
+      return Astro.redirect(`/admin/media/?dihapus=${id}`, 303);
+    }
+    const fields = await validate(raw, mediaEditSchema);
+    if (!fields.ok) throw new ValidationError(fields.errors);
+    await updateMedia(id, fields.data, updated_at);
+    return Astro.redirect(`/admin/media/?disimpan=${id}#media-${id}`, 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof MediaError) { alert = e.message; Astro.response.status = e.status; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors;
+      alert = e.errors._form ?? e.message;
+      Astro.response.status = 400;
+    } else throw e;
+  }
+}
+
+const items = await listMediaAdmin();
+const params = Astro.url.searchParams;
+const status = params.get('diunggah') ? `Media #${params.get('diunggah')} diunggah.`
+  : params.get('disimpan') ? `Media #${params.get('disimpan')} disimpan.`
+  : params.get('dihapus') ? `Media #${params.get('dihapus')} dihapus.` : '';
+const val = (id: number, key: string, stored: string | null) => (failedId === id && key in raw ? raw[key] : stored ?? '');
+const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('id-ID')} KB`;
+---
+<AdminLayout title="Media">
+  <h1>Media</h1>
+  {status && !alert && <p class="ok" role="status">{status}</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+
+  <div class="uploads">
+    <div class="card"><MediaField label="Unggah foto" kind="image" afterUpload="reload" /></div>
+    <div class="card"><MediaField label="Unggah brosur PDF" kind="pdf" afterUpload="reload" /></div>
+  </div>
+  <p class="muted">Foto diperkecil di peramban menjadi WebP selebar 480, 960 dan 1600 piksel. Media berstatus referensi hanya terlihat oleh admin. Media yang masih dipakai tidak dapat dihapus.</p>
+
+  <h2>Semua media <span class="muted">({items.length.toLocaleString('id-ID')})</span></h2>
+  {!items.length && <p class="muted">Belum ada media.</p>}
+  <ul class="media-list">
+    {items.map(m => (
+      <li id={`media-${m.id}`} class="card">
+        <div class="thumb">
+          {m.previewUrl && (m.kind === 'pdf'
+            ? <a href={m.previewUrl} target="_blank" rel="noopener">Lihat PDF</a>
+            : <img src={m.previewUrl} alt="" width="240" height="135" loading="lazy" />)}
+        </div>
+        <p class="meta">
+          <strong>#{m.id}</strong> · {m.kind === 'pdf' ? `PDF ${m.fileName ?? ''}` : `Foto ${m.width ?? '?'}×${m.height ?? '?'}`} · {kb(m.bytes)}
+          {m.kind === 'image' && m.widths.length > 0 && <> · lebar {m.widths.join(', ')}</>}
+          <br /><span class:list={['badge', { published: m.rights === 'approved' }]}>{m.rights === 'approved' ? 'Disetujui' : 'Referensi'}</span>
+          {' '}{m.uses ? `Dipakai di ${m.uses} tempat` : 'Tidak dipakai'}
+        </p>
+        <form method="post" novalidate>
+          <input type="hidden" name="id" value={m.id} />
+          <input type="hidden" name="updated_at" value={failedId === m.id ? raw.updated_at ?? m.updatedAt : m.updatedAt} />
+          <Field id={`alt-${m.id}`} name="alt" label={m.kind === 'pdf' ? 'Judul brosur' : 'Teks alternatif'} required={m.kind === 'image'} maxlength={200}
+            value={val(m.id, 'alt', m.alt)} error={failedId === m.id ? errors.alt : undefined} />
+          <Field id={`caption-${m.id}`} name="caption" label="Keterangan" maxlength={300} value={val(m.id, 'caption', m.caption)} />
+          <Field id={`credit-${m.id}`} name="credit" label="Kredit foto" maxlength={200} value={val(m.id, 'credit', m.credit)} />
+          <label for={`rights-${m.id}`}>Hak pakai</label>
+          <select id={`rights-${m.id}`} name="rights">
+            {RIGHTS.map(r => <option value={r} selected={val(m.id, 'rights', m.rights) === r}>{RIGHTS_LABEL[r]}</option>)}
+          </select>
+          <div class="actions">
+            <button type="submit" name="_action" value="simpan">Simpan</button>
+            {m.uses === 0 && <button type="submit" name="_action" value="hapus" class="danger">Hapus</button>}
+          </div>
+        </form>
+      </li>
+    ))}
+  </ul>
+</AdminLayout>
+<script>
+  import '../../../admin/upload';
+</script>
+
+<style>
+  .uploads { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); margin-bottom: .5rem; }
+  .uploads .card :global(.media-field) { margin: 0; }
+  h2 { font-size: 1.25rem; margin: 1.5rem 0 .75rem; }
+  .media-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); list-style: none; margin: 0; padding: 0; }
+  .media-list .card { padding: 1rem; }
+  .thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .25rem; background: var(--surface); }
+  .meta { margin: .5rem 0 0; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+</style>

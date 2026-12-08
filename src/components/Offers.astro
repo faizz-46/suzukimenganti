@@ -1,0 +1,24 @@
+---
+import { listActivePromotions } from '../lib/repo/public';
+import { siteContext } from '../lib/site';
+import { href } from '../lib/paths';
+import PromotionCard from './PromotionCard.astro';
+import Inquiry from './Inquiry.astro';
+const { homepage = false } = Astro.props;
+const site = await siteContext(Astro.locals);
+const activePromotions = await listActivePromotions(site.today);
+const active = homepage ? [activePromotions.find(item => item.slug === site.homepage.featuredPromotion) ?? activePromotions[0]].filter(item => item !== undefined) : activePromotions;
+---
+<div class="offers" data-offers>
+  {active.map(promotion => <PromotionCard promotion={promotion} active />)}
+  <div class="offer-empty" data-offer-empty hidden={active.length > 0}>
+    <div class="campaign-body">
+      <p class="eyebrow">Penawaran Suzuki</p>
+      <h2>Informasi promo terbaru.</h2>
+      <p>Penawaran terverifikasi belum tersedia. Tanyakan program yang sesuai dengan model yang Anda minati.</p>
+      <div class="actions">
+        {homepage ? <a href={href('/promo/')} class="button">Lihat halaman promo</a> : <Inquiry intent="promotion">Tanya penawaran</Inquiry>}
+      </div>
+    </div>
+  </div>
+</div>

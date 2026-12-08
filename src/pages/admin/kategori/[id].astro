@@ -1,0 +1,64 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import { categorySchema, deleteCategory, getCategory, saveCategory } from '../../../lib/repo/admin/categories';
+
+const param = Astro.params.id ?? '';
+const isNew = param === 'baru';
+const id = isNew ? undefined : Number(param);
+if (!isNew && !(Number.isInteger(id) && id! > 0)) return Astro.rewrite('/404/');
+const current = id ? await getCategory(id) : null;
+if (!isNew && !current) return Astro.rewrite('/404/');
+
+let values: Record<string, unknown> = current
+  ? { name: current.name, slug: current.slug, description: current.description, sort: current.sort }
+  : { name: '', slug: '', description: '', sort: 0 };
+let updatedAt = current?.updatedAt ?? '';
+let errors: Record<string, string> = {};
+let alert = '';
+
+if (Astro.request.method === 'POST') {
+  const raw = await readNestedForm(Astro.request);
+  const submittedAt = typeof raw?.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    if (raw?._action === 'hapus' && id) {
+      await deleteCategory(id, submittedAt);
+      return Astro.redirect('/admin/kategori/?dihapus=1', 303);
+    }
+    const parsed = await validate(raw, categorySchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await saveCategory({ id, ...parsed.data }, submittedAt || null);
+    return Astro.redirect('/admin/kategori/?disimpan=1', 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? ''; Astro.response.status = 400; }
+    else throw e;
+    if (raw) values = raw;
+    updatedAt = submittedAt;
+  }
+}
+const v = (k: string) => (values[k] == null ? '' : String(values[k]));
+---
+<AdminLayout title={isNew ? 'Kategori baru' : `Kategori ${current!.name}`}>
+  <p><a href="/admin/kategori/">← Semua kategori</a></p>
+  <h1>{isNew ? 'Kategori baru' : current!.name}</h1>
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  {!alert && Object.keys(errors).length > 0 && <p class="alert" role="alert">Periksa isian yang ditandai.</p>}
+  <form class="card" method="post" novalidate>
+    <input type="hidden" name="updated_at" value={updatedAt} />
+    <Field name="name" id="f-name" label="Nama" required value={v('name')} error={errors.name} maxlength={80} />
+    <Field name="slug" label="Slug" value={v('slug')} error={errors.slug} maxlength={80}
+      hint="Huruf kecil, angka dan tanda hubung. Kosongkan untuk dibuat dari nama." data-slug-from={isNew ? 'f-name' : undefined} />
+    <Field name="description" label="Deskripsi singkat" textarea value={v('description')} error={errors.description} maxlength={400} />
+    <Field name="sort" label="Urutan" type="number" value={v('sort')} error={errors.sort} />
+    <div class="actions">
+      <button type="submit" name="_action" value="simpan">Simpan</button>
+      {!isNew && <button type="submit" name="_action" value="hapus" class="danger">Hapus kategori</button>}
+    </div>
+  </form>
+</AdminLayout>
+<script>
+  import '../../../admin/tabs';
+</script>

@@ -1,0 +1,94 @@
+---
+// Article categories: one small form per category (guarded by its updated_at) and one form to add a category.
+// Changing a slug redirects the old category page /artikel/kategori/<old>/ to the new one.
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import {
+  articleCategorySchema, deleteArticleCategory, listArticleCategoriesAdmin, saveArticleCategory,
+} from '../../../lib/repo/admin/articles';
+
+let failedId = ''; // 'baru' or the category id whose form failed
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  raw = form ?? {};
+  failedId = String(raw._id ?? '');
+  const id = failedId === 'baru' ? undefined : Number(failedId);
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    if (id !== undefined && !(Number.isInteger(id) && id > 0)) throw new ValidationError({ _form: 'Formulir tidak dikenal. Muat ulang halaman.' });
+    if (raw._action === 'hapus' && id) {
+      await deleteArticleCategory(id, submittedAt);
+      return Astro.redirect('/admin/artikel/kategori/?dihapus=1', 303);
+    }
+    const parsed = await validate(form, articleCategorySchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await saveArticleCategory({ id, ...parsed.data }, submittedAt || null);
+    return Astro.redirect('/admin/artikel/kategori/?disimpan=1', 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? 'Periksa isian yang ditandai.'; Astro.response.status = 400; }
+    else throw e;
+  }
+}
+
+const rows = await listArticleCategoriesAdmin();
+const saved = Astro.url.searchParams.has('disimpan') && !alert;
+const deleted = Astro.url.searchParams.has('dihapus') && !alert;
+/** Submitted values for the form that failed, else the stored ones. */
+const v = (formId: string, key: string, stored: unknown) => {
+  const value = failedId === formId ? raw[key] : stored;
+  return value == null ? '' : String(value);
+};
+const e = (formId: string, key: string) => (failedId === formId ? errors[key] : undefined);
+---
+<AdminLayout title="Kategori artikel">
+  <p><a href="/admin/artikel/">← Semua artikel</a></p>
+  <h1>Kategori artikel</h1>
+  {saved && <p class="ok" role="status">Kategori disimpan.</p>}
+  {deleted && <p class="ok" role="status">Kategori dihapus.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  <p class="muted">Halaman kategori: /artikel/kategori/&lt;slug&gt;/. Mengubah slug membuat pengalihan dari alamat lama. Kategori yang masih dipakai artikel tidak dapat dihapus.</p>
+
+  <div class="cat-grid">
+    {rows.map(c => {
+      const fid = String(c.id);
+      return (
+        <form class="card" method="post" novalidate>
+          <h2>{c.name} <span class="muted">· {c.articleCount} artikel</span></h2>
+          <input type="hidden" name="_id" value={fid} />
+          <input type="hidden" name="updated_at" value={failedId === fid ? String(raw.updated_at ?? '') : c.updatedAt} />
+          <Field id={`c${fid}-name`} name="name" label="Nama" required maxlength={80} value={v(fid, 'name', c.name)} error={e(fid, 'name')} />
+          <Field id={`c${fid}-slug`} name="slug" label="Slug" maxlength={80} value={v(fid, 'slug', c.slug)} error={e(fid, 'slug')} />
+          <Field id={`c${fid}-sort`} name="sort" label="Urutan" type="number" value={v(fid, 'sort', c.sort)} error={e(fid, 'sort')} />
+          <div class="actions">
+            <button type="submit" name="_action" value="simpan">Simpan</button>
+            {c.articleCount === 0 && <button type="submit" name="_action" value="hapus" class="danger">Hapus</button>}
+          </div>
+        </form>
+      );
+    })}
+    <form class="card" method="post" novalidate>
+      <h2>Kategori baru</h2>
+      <input type="hidden" name="_id" value="baru" />
+      <input type="hidden" name="updated_at" value="" />
+      <Field id="cbaru-name" name="name" label="Nama" required maxlength={80} value={v('baru', 'name', '')} error={e('baru', 'name')} />
+      <Field id="cbaru-slug" name="slug" label="Slug" maxlength={80} value={v('baru', 'slug', '')} error={e('baru', 'slug')}
+        hint="Kosongkan untuk dibuat dari nama." data-slug-from="cbaru-name" />
+      <Field id="cbaru-sort" name="sort" label="Urutan" type="number" value={v('baru', 'sort', 0)} error={e('baru', 'sort')} />
+      <div class="actions"><button type="submit" name="_action" value="simpan">Tambah kategori</button></div>
+    </form>
+  </div>
+</AdminLayout>
+<script>
+  import '../../../admin/tabs';
+</script>
+<style is:global>
+  .admin .cat-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .admin .cat-grid h2 { font-size: 1.1rem; margin: 0; }
+</style>

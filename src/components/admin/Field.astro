@@ -1,0 +1,24 @@
+---
+// One labelled admin form field with its Indonesian error next to it.
+interface Props {
+  name: string;
+  label: string;
+  value?: string | number | null;
+  type?: astroHTML.JSX.HTMLInputTypeAttribute;
+  error?: string;
+  hint?: string;
+  required?: boolean;
+  textarea?: boolean;
+  maxlength?: number;
+  id?: string;
+  [attr: string]: unknown;
+}
+const { name, label, value, type = 'text', error, hint, required, textarea, maxlength, id = `f-${name.replace(/\W+/g, '-')}`, ...rest } = Astro.props;
+const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+---
+<label for={id}>{label}{!required && <span class="muted"> (opsional)</span>}</label>
+{hint && <p class="muted" id={`${id}-hint`}>{hint}</p>}
+{textarea
+  ? <textarea id={id} name={name} required={required} maxlength={maxlength} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy} {...rest}>{value ?? ''}</textarea>
+  : <input id={id} name={name} type={type} value={value ?? ''} required={required} maxlength={maxlength} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy} {...rest} />}
+{error && <p class="field-error" id={`${id}-error`}>{error}</p>}

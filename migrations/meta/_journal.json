@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796040977371,
+      "tag": "0000_special_serpent_society",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796107613406,
+      "tag": "0001_media_file_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796109332503,
+      "tag": "0002_article_categories_updated_at",
+      "breakpoints": true
+    }
+  ]
+}

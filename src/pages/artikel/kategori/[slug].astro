@@ -1,0 +1,22 @@
+---
+import Layout from '../../../components/Layout.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { findRedirect, listArticleCategories, listArticles } from '../../../lib/repo/public';
+import { href } from '../../../lib/paths';
+const { preview, today } = Astro.locals;
+const category = (await listArticleCategories()).find(item => item.slug === Astro.params.slug);
+if (!category) {
+  const to = await findRedirect(Astro.url.pathname);
+  return to ? Astro.redirect(to, 301) : Astro.rewrite('/404/');
+}
+const articles = await listArticles({ today, preview, categorySlug: category.slug });
+const path = `/artikel/kategori/${category.slug}/`;
+---
+<Layout title={`${category.name} | Artikel`} description={`Artikel ${category.name.toLowerCase()} untuk membantu Anda memilih dan membeli mobil Suzuki.`} path={path} excluded={articles.length === 0} crumbs={[{label:'Artikel',path:'/artikel/'},{label:category.name}]}>
+  <header class="shell page-intro"><p class="eyebrow">Kategori artikel</p><h1>{category.name}</h1>
+    <p><a class="text-link" href={href('/artikel/')}>Lihat semua artikel</a></p>
+  </header>
+  <section class="shell section-page" aria-label={`Artikel ${category.name}`}>
+    {articles.length ? <div class="editorial-grid">{articles.map(article => <ArticleCard article={article} />)}</div> : <p>Artikel untuk kategori ini sedang disiapkan.</p>}
+  </section>
+</Layout>

@@ -1,0 +1,16 @@
+---
+import type { ArticleSummary } from '../lib/repo/public';
+import { href, articlePath } from '../lib/paths';
+import { dateLabel } from '../lib/domain';
+import Picture from './Picture.astro';
+const { article } = Astro.props as { article: ArticleSummary };
+---
+<article class="article-card">
+  {article.cover && <a href={href(articlePath(article.slug))} aria-label={article.title}><Picture image={article.cover} sizes="(max-width: 640px) 100vw, 33vw" /></a>}
+  <div>
+    {article.category && <p class="eyebrow">{article.category.name}</p>}
+    <h3><a href={href(articlePath(article.slug))}>{article.title}</a></h3>
+    {article.summary && <p>{article.summary}</p>}
+    {article.status !== 'published' ? <small class="muted">Draf tinjauan</small> : article.publishedOn && <time datetime={article.publishedOn}>{dateLabel(article.publishedOn)}</time>}
+  </div>
+</article>

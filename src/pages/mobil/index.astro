@@ -1,0 +1,27 @@
+---
+import Layout from '../../components/Layout.astro';
+import VehicleCard from '../../components/VehicleCard.astro';
+import { listCategories, listModels } from '../../lib/repo/public';
+import { href } from '../../lib/paths';
+
+const { preview, today } = Astro.locals;
+const categories = await listCategories();
+const requested = Astro.url.searchParams.get('kategori') ?? '';
+const category = categories.find(item => item.slug === requested);
+const vehicles = await listModels({ preview, today, categorySlug: category?.slug });
+const tabs = [{ label: 'Semua', url: '/mobil/', current: !category }, ...categories.map(item => ({
+  label: item.name, url: `/mobil/?kategori=${encodeURIComponent(item.slug)}`, current: item.slug === category?.slug,
+}))];
+---
+<Layout title={category ? `${category.name} Suzuki` : 'Katalog Mobil Suzuki'} description="Telusuri pilihan mobil Suzuki untuk perjalanan harian, kebutuhan keluarga, dan usaha." path="/mobil/" crumbs={[{label:'Mobil'}]}>
+  <header class="shell page-intro"><p class="eyebrow">Katalog mobil</p><h1>Pilihan mobil Suzuki</h1>
+    <p>Pilih model untuk melihat foto, panduan tipe, dan langkah konsultasi.</p>
+    {preview && <p class="review-note">Model dan foto ditampilkan untuk tinjauan. Ketersediaan unit menunggu konfirmasi.</p>}
+    {categories.length > 0 && <nav class="category-tabs" aria-label="Kategori mobil">
+      {tabs.map(tab => <a href={href(tab.url)} aria-current={tab.current ? 'page' : undefined}>{tab.label}</a>)}
+    </nav>}
+  </header>
+  <section class="shell section-page" aria-label="Daftar model">
+    {vehicles.length ? <div class="vehicle-list catalogue-grid">{vehicles.map(vehicle => <VehicleCard vehicle={vehicle} />)}</div> : <p>Informasi model sedang disiapkan.</p>}
+  </section>
+</Layout>

@@ -1,0 +1,114 @@
+# Remaining work: dynamic Cloudflare site
+
+Status as of 2026-12-08. Branch: `feat/dynamic-cloudflare`. Paused by the owner during Task 12.
+
+Spec: [docs/superpowers/specs/2026-11-30-dynamic-cloudflare-site-design.md](superpowers/specs/2026-11-30-dynamic-cloudflare-site-design.md)
+Plan: [docs/superpowers/plans/2026-11-30-dynamic-cloudflare-site.md](superpowers/plans/2026-11-30-dynamic-cloudflare-site.md)
+
+## Done (Tasks 1–11 and 14, each reviewed)
+
+| Task | What it delivered |
+|---|---|
+| 1 | Restored the Phase 05 source and removed committed build output |
+| 2 | Astro on Cloudflare Workers with D1 and R2 bindings, plus a workers test pool |
+| 3 | D1 schema and migrations (Drizzle) |
+| 4 | Price selection and publishing rules |
+| 5 | Seed script that loads the Phase 05 content into D1 and R2 |
+| 6 | Public pages served from D1, with an edge cache and indexing rules (noindex until the domain is set) |
+| 7 | Admin login: PBKDF2 passwords, hashed session tokens, atomic lockout |
+| 8 | Admin accounts, categories and the model editor (variants, colours, specs, features, redirects on slug change) |
+| 9 | Media uploads to R2, resized in the browser to 480/960/1600 px WebP |
+| 10 | OTR price editor |
+| 11 | Article editor: safe rich text, scheduling, SEO panel and categories |
+| 14 | Three visual directions for owner review in `design/mockups/` |
+
+## Still to build
+
+### Task 12: Promotions, settings, dashboard and preview banner
+- Promotions editor (status, effective dates, linked models).
+- Settings screen covering the dealership, the sales representative, WhatsApp, the SEO domain and the `index` switch. Settings images (homepage hero, share image, portrait, logos) must be stored as **media ids** so that deleting unused media counts them.
+- Dashboard listing items that need attention: drafts, unverified prices and offers about to expire.
+- A preview banner on draft previews.
+- Two partial test files from this task are in the working tree but **not committed**: `tests/unit/admin-promotions.test.ts` and `tests/unit/admin-settings.test.ts`. They are expected to fail until the task is finished.
+
+### Task 13: SEO output
+- JSON-LD for AutoDealer, Car/Product, Article and BreadcrumbList.
+- `sitemap.xml` and `robots.txt` built from D1 and published records only.
+
+### Task 15: Restyle (blocked on the owner's design pick)
+- Apply the chosen direction (A Rambu, B Gambar Kerja or C Serah Terima) to the public templates.
+- Then check WCAG 2.2 AA and mobile performance on key templates.
+
+### Task 16: Documentation
+- Cloudflare setup guide: account, D1, R2, Worker deploy, domain and DNS.
+- Admin guide in Indonesian for the three admins.
+- Update `DEVELOPMENT_ROADMAP.md`, `README.md` and `AGENTS.md`. The README and AGENTS.md still describe Keystatic.
+
+### Final review of the whole branch
+Each task's review logged some minor items for this pass:
+
+**Configuration**
+- `wrangler.jsonc` sets the assets directory to `./dist`, but the build writes to `dist/client`.
+- The admin-prices e2e test at 390 px is flaky when run in parallel; it passes on rerun.
+
+**Auth and sessions**
+- On login, logout and password change, the middleware's Set-Cookie can override the one the handler set.
+- A login POST while already logged in leaves the old session in place.
+- `login_attempts` and expired sessions are never pruned.
+- A refused attempt also bumps the other lockout key.
+- `loginAllowed` is dead code.
+- All dev requests share the `local` IP bucket.
+- `verifyPassword` throws on a malformed iteration count.
+- Preview is allowed while a password change is pending.
+- Resetting a password has no confirmation step.
+- Admin names are not checked for control characters.
+
+**Editors and data**
+- Two saves within the same millisecond can both pass the concurrency guard.
+- A raw UNIQUE error can surface when a slug clashes.
+- Renaming and unpublishing in one save adds a redirect that points to a draft.
+- Deleting a region uses check-then-delete.
+- The `[modelId]` POST has no guard against a price id from another model.
+- After an invalid article body save, the edits are lost.
+- Category deletion has a race.
+- Heading ids may collide with page ids.
+- `prices.ts` and one e2e spec contain a BOM and mojibake.
+
+**Media**
+- Images narrower than 480 px should upload as a single variant at their own width instead of being rejected.
+- Uploads should be streamed to R2, with a Content-Length 413 check and a 5 MB cap per variant.
+- `/media` needs a CSP sandbox.
+- Object URLs should be revoked after upload.
+- The mobile hero (`hero-800`) is not seeded.
+- Media responses are not edge-cached.
+
+**Performance**
+- The model page makes about 12 queries; batch them.
+- Query strings fragment the cache.
+- `_astro` assets lack an X-Robots-Tag header.
+
+## Needed from the owner
+
+1. **Design direction:** A, B or C. Open `design/mockups/index.html` to compare them.
+2. **The three admins:** a name and email for each. Passwords are generated by `scripts/create-admins.mjs` and shown once. They are never committed.
+3. **Domain:** once bought, it is set in Cloudflare DNS and in Settings, and indexing is switched on.
+4. **Cloudflare approval:** creating the D1 database, R2 bucket and Worker, and the first deploy. Per AGENTS.md, account connection and public deployment need explicit approval.
+5. **Content verification:** prices, promotions, the sales representative's details and photo permissions before anything is marked verified.
+
+## Running it locally
+
+From PowerShell (Git Bash breaks the vitest workers pool):
+
+```
+cmd /c npm install
+cmd /c npm test          # unit and worker tests
+cmd /c npm run preview   # local Worker at http://localhost:8787
+```
+
+Close any stale `workerd` processes before running the Playwright e2e tests.
+
+## Resuming
+
+1. `git checkout feat/dynamic-cloudflare`
+2. Continue Task 12 (the brief is in the private build ledger), then Tasks 13, 15 and 16, then the final review.
+3. Vercel is being retired. The new site goes live only after the owner approves the Cloudflare deploy.

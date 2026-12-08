@@ -1,0 +1,23 @@
+---
+import type { ModelCard } from '../lib/repo/public';
+import { href, vehiclePath } from '../lib/paths';
+import { dateLabel, idr } from '../lib/domain';
+import Picture from './Picture.astro';
+import Inquiry from './Inquiry.astro';
+
+const { vehicle } = Astro.props as { vehicle: ModelCard };
+const price = vehicle.startingPrice;
+---
+<article class="vehicle">
+  {vehicle.hero && <a class="vehicle-image" href={href(vehiclePath(vehicle.slug))} aria-label={`Lihat Suzuki ${vehicle.name}`}><Picture image={vehicle.hero} sizes="(max-width: 640px) 100vw, 33vw" /></a>}
+  <div class="vehicle-copy">
+    <p class="eyebrow">{vehicle.category.name}</p>
+    <h3><a href={href(vehiclePath(vehicle.slug))}>{vehicle.name}</a></h3>
+    {vehicle.summary && <p>{vehicle.summary}</p>}
+    {price && <p class="card-price">Mulai {idr(price.idr)} <small>OTR {price.region} · {dateLabel(price.effective)}</small></p>}
+    <div class="card-actions">
+      <a class="text-link" href={href(vehiclePath(vehicle.slug))}>Lihat detail<span class="sr-only"> {vehicle.name}</span></a>
+      <Inquiry intent="model" message={vehicle.inquiry} subject={`Suzuki ${vehicle.name}`} class="button secondary">Tanya {vehicle.name}</Inquiry>
+    </div>
+  </div>
+</article>

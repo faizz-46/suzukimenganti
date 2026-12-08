@@ -1,0 +1,62 @@
+---
+// Akun → Admin: list of admins, and "Atur ulang kata sandi" for another admin (new password shown once).
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import { readNestedForm } from '../../../lib/forms';
+import { listAdmins, resetAdminPassword } from '../../../lib/repo/admin/accounts';
+import { ValidationError } from '../../../lib/repo/admin/common';
+
+const me = Astro.locals.admin!;
+let reset: { name: string; email: string; password: string } | null = null;
+let alert = '';
+
+if (Astro.request.method === 'POST') {
+  const raw = await readNestedForm(Astro.request);
+  const target = Number(raw?.adminId);
+  try {
+    if (!Number.isInteger(target) || target <= 0) throw new ValidationError({ _form: 'Akun tidak ditemukan.' });
+    reset = await resetAdminPassword(target, me.id);
+  } catch (e) {
+    if (!(e instanceof ValidationError)) throw e;
+    alert = e.message;
+    Astro.response.status = 400;
+  }
+}
+const admins = await listAdmins();
+const changed = Astro.url.searchParams.get('sandi') === 'diganti';
+---
+<AdminLayout title="Akun admin">
+  <div class="head">
+    <h1>Akun admin</h1>
+    <a class="button secondary" href="/admin/akun/sandi/">Ganti kata sandi saya</a>
+  </div>
+  {changed && <p class="ok" role="status">Kata sandi Anda sudah diganti.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  {reset && (
+    <div class="card" role="status">
+      <p>Kata sandi baru untuk <strong>{reset.name}</strong> ({reset.email}). Kata sandi ini hanya ditampilkan sekali. Sampaikan secara langsung; admin tersebut harus menggantinya saat masuk.</p>
+      <p class="secret" data-testid="new-password">{reset.password}</p>
+    </div>
+  )}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Nama</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Tindakan</th></tr></thead>
+      <tbody>
+        {admins.map(a => (
+          <tr>
+            <th scope="row">{a.name}{a.id === me.id && <span class="muted"> (Anda)</span>}</th>
+            <td>{a.email}</td>
+            <td>{a.mustChangePassword ? 'Harus ganti kata sandi' : 'Aktif'}</td>
+            <td>
+              {a.id === me.id
+                ? <a href="/admin/akun/sandi/">Ganti kata sandi</a>
+                : <form method="post">
+                    <input type="hidden" name="adminId" value={a.id} />
+                    <button type="submit" class="secondary" aria-label={`Atur ulang kata sandi ${a.name}`}>Atur ulang kata sandi</button>
+                  </form>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>

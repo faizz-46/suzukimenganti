@@ -1,0 +1,16 @@
+---
+import Layout from '../components/Layout.astro';
+import Profile from '../components/Profile.astro';
+import { siteContext } from '../lib/site';
+import { href } from '../lib/paths';
+const { business, indexable: launch } = await siteContext(Astro.locals);
+---
+<Layout title="Tentang Kami dan Sales Head" description="Kenali pendamping pembelian Suzuki dan cara menyiapkan konsultasi sebelum membeli kendaraan." path="/tentang/" crumbs={[{label:'Tentang'}]}>
+  <header class="shell page-intro"><p class="eyebrow">Tentang kami</p><h1>Konsultasi pembelian Suzuki</h1><p>Persiapkan pilihan model, anggaran dan kunjungan showroom bersama tim penjualan.</p></header>
+  <section class="shell section-page" aria-label="Profil Sales Head"><Profile standalone /></section>
+  <section class="shell section rule">
+    <p class="eyebrow">Info showroom</p><h2>{business.showroom?.name ?? business.dealerName}</h2>
+    <p class="readable">{business.showroom ? business.showroom.address : launch ? 'Hubungi kami untuk mengonfirmasi lokasi dan jadwal kunjungan.' : 'Nama cabang, alamat dan jam kunjungan akan ditampilkan setelah diverifikasi.'}</p>
+    <a class="text-link" href={href('/kontak/')}>Kontak dan rencana kunjungan</a>
+  </section>
+</Layout>

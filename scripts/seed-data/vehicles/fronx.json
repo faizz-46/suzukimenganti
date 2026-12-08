@@ -1,0 +1,238 @@
+{
+  "name": "Fronx",
+  "category": "SUV kompak",
+  "description": "Pilihan Suzuki untuk mobilitas sehari-hari.",
+  "overview": "Pertimbangkan ukuran kendaraan, ruang kabin dan fitur setiap tipe sebelum menentukan pilihan.",
+  "status": "review",
+  "source": {
+    "url": "https://www.suzuki.co.id/automobile/fronx",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia"
+  },
+  "hero": {
+    "src": "/media/review/fronx.webp",
+    "alt": "Tampilan Suzuki Fronx",
+    "width": 850,
+    "height": 520,
+    "rights": "reference"
+  },
+  "exterior": [
+    {
+      "src": "/media/review/fronx.webp",
+      "alt": "Tampilan Suzuki Fronx",
+      "width": 850,
+      "height": 520,
+      "rights": "reference"
+    },
+    {
+      "src": "/media/review/hero.webp",
+      "alt": "Suzuki Fronx dari atas di area berpaving",
+      "width": 1600,
+      "height": 682,
+      "rights": "reference"
+    }
+  ],
+  "priority": 0,
+  "interior": [
+    {
+      "src": "/media/review/cabin.webp",
+      "alt": "Tampilan kabin Suzuki Fronx",
+      "width": 960,
+      "height": 409,
+      "rights": "reference"
+    }
+  ],
+  "specSource": {
+    "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+    "checked": "2026-11-29",
+    "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+  },
+  "specifications": [
+    {
+      "label": "Panjang",
+      "value": "3.995 mm"
+    },
+    {
+      "label": "Lebar",
+      "value": "1.755 mm"
+    },
+    {
+      "label": "Tinggi",
+      "value": "1.550 mm"
+    },
+    {
+      "label": "Jarak sumbu roda",
+      "value": "2.520 mm"
+    }
+  ],
+  "variants": [
+    {
+      "id": "gl-mt",
+      "name": "GL MT",
+      "transmission": "Manual",
+      "features": [
+        {
+          "label": "Transmisi",
+          "value": "5 percepatan"
+        },
+        {
+          "label": "Mesin",
+          "value": "K15B"
+        }
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "id": "gl-at",
+      "name": "GL AT",
+      "transmission": "Otomatis",
+      "features": [
+        {
+          "label": "Transmisi",
+          "value": "4 percepatan"
+        },
+        {
+          "label": "Mesin",
+          "value": "K15B"
+        }
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "id": "gx-mt",
+      "name": "GX MT",
+      "transmission": "Manual",
+      "features": [
+        {
+          "label": "Transmisi",
+          "value": "5 percepatan"
+        },
+        {
+          "label": "Mesin",
+          "value": "K15C dengan SHVS"
+        }
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "id": "gx-at",
+      "name": "GX AT",
+      "transmission": "Otomatis",
+      "features": [
+        {
+          "label": "Transmisi",
+          "value": "6 percepatan"
+        },
+        {
+          "label": "Mesin",
+          "value": "K15C dengan SHVS"
+        }
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "id": "sgx-at",
+      "name": "SGX AT",
+      "transmission": "Otomatis",
+      "features": [
+        {
+          "label": "Transmisi",
+          "value": "6 percepatan"
+        },
+        {
+          "label": "Fitur",
+          "value": "Head-Up Display dan kamera 360°"
+        }
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    }
+  ],
+  "colours": [
+    {
+      "name": "Cool Black",
+      "variantIds": [
+        "gl-mt",
+        "gl-at",
+        "gx-mt",
+        "gx-at",
+        "sgx-at"
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "name": "Pearl Snow White",
+      "variantIds": [
+        "gl-mt",
+        "gl-at",
+        "gx-mt",
+        "gx-at"
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "name": "Metallic Magma Grey",
+      "variantIds": [
+        "gl-mt",
+        "gl-at",
+        "gx-mt",
+        "gx-at"
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "name": "Savana Ivory",
+      "variantIds": [
+        "gx-mt",
+        "gx-at"
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    },
+    {
+      "name": "Ice Grayish Blue / Black",
+      "variantIds": [
+        "sgx-at"
+      ],
+      "source": {
+        "url": "https://www.suzuki.co.id/news/suzuki-fronx-meluncur-ciptakan-gaya-hidup-menakjubkan",
+        "checked": "2026-11-29",
+        "label": "Suzuki Indonesia, peluncuran Fronx 2025"
+      }
+    }
+  ]
+}

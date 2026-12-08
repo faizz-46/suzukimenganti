@@ -1,0 +1,85 @@
+---
+import Layout from '../components/Layout.astro';
+import VehicleCard from '../components/VehicleCard.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import Offers from '../components/Offers.astro';
+import OfferClock from '../components/OfferClock.astro';
+import Profile from '../components/Profile.astro';
+import Inquiry from '../components/Inquiry.astro';
+import { listArticles, listModels } from '../lib/repo/public';
+import { settingImageVisible, siteContext } from '../lib/site';
+import { href } from '../lib/paths';
+const site = await siteContext(Astro.locals);
+const { homepage, business, preview, today } = site;
+const [vehicles, articles] = await Promise.all([listModels({ preview, today }), listArticles({ today, preview })]);
+const pick = <T extends { slug: string }>(items: T[], slugs: string[]) => slugs.flatMap(slug => items.filter(item => item.slug === slug));
+const configuredVehicles = pick(vehicles, homepage.featuredVehicles);
+const preferredVehicles = vehicles.filter(item => item.featured);
+const featuredVehicles = (configuredVehicles.length ? configuredVehicles : preferredVehicles.length ? preferredVehicles : vehicles).slice(0, 3);
+const configuredArticles = pick(articles, homepage.featuredArticles);
+const featuredArticles = (configuredArticles.length ? configuredArticles : [...articles].sort((a, b) => Number(Boolean(b.cover)) - Number(Boolean(a.cover)))).slice(0, 3);
+const desktop = homepage.desktop ?? business.heroes?.desktop;
+const mobile = homepage.mobile ?? business.heroes?.mobile;
+const hero = desktop && settingImageVisible(desktop, preview)
+  ? { desktop, mobile: mobile && settingImageVisible(mobile, preview) ? mobile : desktop }
+  : undefined;
+const steps = [
+  ['Ceritakan kebutuhan Anda', 'Sampaikan tujuan penggunaan, wilayah registrasi dan model yang sedang dipertimbangkan.', '/kontak/', 'Hubungi kami'],
+  ['Bandingkan tipe dan biaya', 'Tinjau pilihan kendaraan, harga OTR serta komponen pembiayaan sebelum memilih.', '/simulasi-kredit/', 'Buat simulasi'],
+  ['Tentukan langkah berikutnya', 'Konfirmasi ketersediaan dan tanyakan jadwal test drive sebelum berkunjung.', '/kontak/', 'Info kunjungan'],
+];
+const faqs = [
+  ['Apa yang perlu saya siapkan untuk menanyakan harga?', 'Sebutkan model, tipe, dan wilayah registrasi agar harga OTR yang sesuai dapat diperiksa.'],
+  ['Bagaimana cara menanyakan cicilan?', 'Siapkan kisaran uang muka dan tenor. Minta rincian angsuran, asuransi, dan biaya lain sebelum memutuskan.'],
+  ['Apakah saya bisa meminta test drive?', 'Sebutkan model dan waktu yang diinginkan. Jadwal, lokasi, dan unit perlu dikonfirmasi terlebih dahulu.'],
+  ['Bagaimana cara mengecek ketersediaan unit?', 'Sebutkan model, tipe, dan warna saat berkonsultasi agar ketersediaan dapat diperiksa.'],
+];
+---
+<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined}>
+  <section class:list={['hero', { 'no-hero-image': !hero }]} aria-labelledby="hero-title">
+    {hero && <picture class="hero-photo">
+      <source srcset={href(hero.mobile.src)} media="(max-width: 640px)" />
+      <img src={href(hero.desktop.src)} width={hero.desktop.width} height={hero.desktop.height} alt={hero.desktop.alt} fetchpriority="high" />
+    </picture>}
+    {hero && homepage.caption && <div class="hero-caption">{homepage.caption}</div>}
+    <div class="shell hero-inner"><div class="hero-copy">
+      <h1 id="hero-title">{homepage.headline}</h1>
+      <p class="hero-intro">{homepage.description}</p>
+      <div class="actions"><a class="button" href={href('/mobil/')}>{homepage.primaryCta}</a><a class="text-link" href={href('/harga/')}>{homepage.secondaryCta}</a></div>
+    </div></div>
+  </section>
+
+  {homepage.sections.catalogue && <section class="shell section catalog" aria-labelledby="catalog-title">
+    <header class="section-heading"><div><p class="eyebrow">Katalog mobil</p><h2 id="catalog-title">Temukan mobil yang pas.</h2></div><a class="text-link" href={href('/mobil/')}>Lihat semua mobil</a></header>
+    {featuredVehicles.length ? <div class="vehicle-list">{featuredVehicles.map(vehicle => <VehicleCard vehicle={vehicle} />)}</div> : <p>Informasi model sedang disiapkan. Hubungi kami untuk menanyakan pilihan Anda.</p>}
+  </section>}
+
+  {homepage.sections.funding && <div class="buying"><section class="shell funding-band" aria-labelledby="funding-title">
+    <div><p class="eyebrow">Harga &amp; pembiayaan</p><h2 id="funding-title">Siapkan anggaran pembelian.</h2></div>
+    <div><p>Periksa harga OTR menurut tipe dan wilayah registrasi. Bandingkan uang muka dan perkiraan angsuran sebelum meminta penawaran.</p><div class="actions"><a class="button secondary" href={href('/harga/')}>Daftar harga</a><a class="button secondary" href={href('/simulasi-kredit/')}>Simulasi kredit</a></div></div>
+  </section></div>}
+
+  {homepage.sections.promotions && <section class="shell section home-offers" aria-label="Promosi"><Offers homepage /></section>}
+  {homepage.sections.profile && <section class="shell section profile-section" aria-label="Perkenalan Sales Head"><Profile /></section>}
+
+  {homepage.sections.process && <section class="process"><div class="shell section">
+    <p class="eyebrow">Konsultasi &amp; pembelian</p><h2>Dari pertanyaan ke keputusan.</h2>
+    <ol class="steps">{steps.map(([title, detail, url, label]) => <li><h3>{title}</h3><p>{detail}</p><a class="text-link" href={href(url)}>{label}</a></li>)}</ol>
+  </div></section>}
+
+  {homepage.sections.articles && <section class="shell section editorial">
+    <header class="section-heading"><div><p class="eyebrow">Artikel</p><h2>Panduan pembelian</h2></div><a class="text-link" href={href('/artikel/')}>Lihat semua artikel</a></header>
+    {featuredArticles.length > 0 ? <div class="article-list">{featuredArticles.map(article => <ArticleCard article={article} />)}</div> : <p>Panduan pembelian sedang disiapkan.</p>}
+  </section>}
+
+  {homepage.sections.faq && <section class="faq"><div class="shell section faq-inner">
+    <header><p class="eyebrow">Tanya jawab</p><h2>Pertanyaan yang sering diajukan</h2></header>
+    <div>{faqs.map(([question, answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}</div>
+  </div></section>}
+
+  {homepage.sections.contact && <section class="contact"><div class="shell contact-inner">
+    <div><p class="eyebrow">Hubungi Sales Head</p><h2>Satu percakapan untuk memulai.</h2><p>Tanyakan model, harga OTR, atau lokasi showroom sebelum berkunjung.</p></div>
+    <Inquiry>{homepage.contactCta}</Inquiry>
+  </div></section>}
+  <OfferClock />
+</Layout>

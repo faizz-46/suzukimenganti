@@ -1,0 +1,27 @@
+---
+import { settingImageVisible, siteContext } from '../lib/site';
+import { href } from '../lib/paths';
+import Picture from './Picture.astro';
+import Inquiry from './Inquiry.astro';
+const { standalone = false } = Astro.props;
+const site = await siteContext(Astro.locals);
+const person = site.salesProfile;
+const launch = site.indexable;
+---
+<div class="personal">
+  {person?.portrait && settingImageVisible(person.portrait, site.preview)
+    ? <Picture image={person.portrait} />
+    : <div class="portrait-space"><span>{launch ? 'Konsultasi pembelian' : 'Ruang untuk potret profesional'}</span></div>}
+  <div class="personal-copy">
+    <p class="eyebrow">{person?.title ?? 'Konsultasi pembelian'}</p>
+    <h2>{person?.name ?? 'Kenali Sales Head Anda.'}</h2>
+    <p>{person?.introduction ?? 'Sampaikan kebutuhan Anda, mulai dari pilihan tipe, rencana pembiayaan hingga kunjungan showroom.'}</p>
+    {person?.experience && <p>{person.experience}</p>}
+    {person?.contact && <p>{person.contact}</p>}
+    {!launch && !person && <p class="muted">Nama, jabatan, riwayat profesional, dan potret menunggu konfirmasi.</p>}
+    <div class="actions">
+      <Inquiry>Konsultasi via WhatsApp</Inquiry>
+      {!standalone && <a href={href('/tentang/')} class="text-link">Tentang kami</a>}
+    </div>
+  </div>
+</div>
