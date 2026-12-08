@@ -9,6 +9,11 @@
   // this file before the entrypoint exists.
   "assets": { "binding": "ASSETS", "directory": "./dist/client" },
   "observability": { "enabled": true },
+  // Custom domains on the same Cloudflare account (workers.dev subdomain is not registered).
+  "routes": [
+    { "pattern": "suzukipusatjatim.id", "custom_domain": true },
+    { "pattern": "www.suzukipusatjatim.id", "custom_domain": true }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
