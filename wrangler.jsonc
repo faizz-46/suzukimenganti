@@ -3,7 +3,11 @@
   "name": "suzuki-buana",
   "compatibility_date": "2026-08-15",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  // `astro build` writes static assets to dist/client and the Worker to dist/server/entry.mjs, then
+  // points wrangler at its own generated config through .wrangler/deploy/config.json. That generated
+  // config supplies `main`; declaring it here would break the build, because @astrojs/cloudflare reads
+  // this file before the entrypoint exists.
+  "assets": { "binding": "ASSETS", "directory": "./dist/client" },
   "observability": { "enabled": true },
   "d1_databases": [
     {

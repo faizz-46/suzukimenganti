@@ -11,3 +11,4 @@ npm-cache/
 .superpowers/
 test-results/
 playwright-report/
+.claude-flow/
