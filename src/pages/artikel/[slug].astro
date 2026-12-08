@@ -5,7 +5,7 @@ import Inquiry from '../../components/Inquiry.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import { findRedirect, getArticle } from '../../lib/repo/public';
 import { siteContext } from '../../lib/site';
-import { canonicalUrl } from '../../lib/seo';
+import { jsonLdForArticle } from '../../lib/seo';
 import { dateLabel } from '../../lib/domain';
 import { articlePath, href, vehiclePath } from '../../lib/paths';
 const { preview, today } = Astro.locals;
@@ -23,12 +23,8 @@ const cover = article.cover;
 const approvedCover = cover?.rights === 'approved' ? cover : undefined;
 const social = article.social?.rights === 'approved' ? article.social : approvedCover;
 const metaDescription = article.metaDescription ?? article.summary ?? article.title;
-const coverUrl = approvedCover ? canonicalUrl(approvedCover.src, seo) : undefined;
-const schema = published && article.author && article.publishedOn ? [{
-  '@context':'https://schema.org', '@type':'Article', headline:article.title, description:metaDescription,
-  author:{'@type':'Person',name:article.author}, datePublished:article.publishedOn, dateModified:article.revisedOn ?? article.publishedOn,
-  ...(coverUrl ? {image:coverUrl} : {}),
-}] : [];
+const articleLd = published ? jsonLdForArticle(article, seo) : null;
+const schema = articleLd ? [articleLd] : [];
 ---
 <Layout title={article.seoTitle ?? article.title} description={metaDescription} path={path} excluded={!published} schema={schema} image={social?.src} crumbs={[{label:'Artikel',path:'/artikel/'},{label:article.title}]}>
   <article>

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isIndexable, robotsTxt, trailingSlashRedirect } from '../../src/lib/seo';
+import {
+  isIndexable, jsonLdForArticle, jsonLdForModel, robotsTxt, sitemapXml, trailingSlashRedirect,
+} from '../../src/lib/seo';
 
 const domain = 'https://suzukibuana.co.id';
+const seo = { index: true, domain };
 
 describe('isIndexable', () => {
   it('is false on workers.dev even with indexing on', () => {
@@ -29,6 +32,36 @@ describe('robotsTxt', () => {
     expect(txt).toContain('Allow: /');
     expect(txt).toContain('Disallow: /admin');
     expect(txt).toContain('Sitemap: https://suzukibuana.co.id/sitemap.xml');
+  });
+});
+
+describe('jsonLdForModel', () => {
+  it('sets lowPrice to the cheapest active price and omits offers when empty', () => {
+    const withPrices = jsonLdForModel({
+      name: 'Fronx', category: { name: 'Mobil Penumpang' }, summary: 'SUV',
+      prices: [{ idr: 285_000_000, region: 'Jakarta', expires: null }, { idr: 259_000_000, region: 'Jakarta', expires: null }],
+    }, seo);
+    expect(withPrices.offers).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 259_000_000, highPrice: 285_000_000, priceCurrency: 'IDR' });
+    const bare = jsonLdForModel({ name: 'Fronx', category: { name: 'Mobil Penumpang' }, prices: [] }, seo);
+    expect(bare.offers).toBeUndefined();
+  });
+});
+
+describe('jsonLdForArticle', () => {
+  it('returns Article with headline and dates', () => {
+    const ld = jsonLdForArticle({
+      title: 'Cek Harga', author: 'Admin', publishedOn: '2026-11-01', revisedOn: '2026-11-15',
+      summary: 'Ringkas', metaDescription: null, cover: null,
+    }, seo);
+    expect(ld).toMatchObject({ '@type': 'Article', headline: 'Cek Harga', datePublished: '2026-11-01', dateModified: '2026-11-15' });
+  });
+});
+
+describe('sitemapXml', () => {
+  it('includes lastmod when provided', () => {
+    const xml = sitemapXml([{ path: '/mobil/fronx/', lastmod: '2026-12-01T10:00:00.000Z' }], seo);
+    expect(xml).toContain('<loc>https://suzukibuana.co.id/mobil/fronx/</loc>');
+    expect(xml).toContain('<lastmod>2026-12-01</lastmod>');
   });
 });
 

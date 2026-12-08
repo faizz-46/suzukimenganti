@@ -5,7 +5,7 @@ import Inquiry from '../../components/Inquiry.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import { findRedirect, getModelPage, type Colour, type Feature } from '../../lib/repo/public';
 import { siteContext } from '../../lib/site';
-import { canonicalUrl } from '../../lib/seo';
+import { jsonLdForModel } from '../../lib/seo';
 import { dateLabel, idr } from '../../lib/domain';
 import { href, vehiclePath } from '../../lib/paths';
 
@@ -21,15 +21,7 @@ const priceRows = model.prices;
 const related = model.relatedArticles;
 const image = model.hero;
 const description = model.summary ?? model.tagline ?? '';
-const absoluteImage = image?.rights === 'approved' ? canonicalUrl(image.src, seo) : undefined;
-const schema = model.status === 'published' ? [{
-  '@context':'https://schema.org', '@type':'Product', name:subject, description, brand:{'@type':'Brand',name:'Suzuki'},
-  ...(absoluteImage ? {image:absoluteImage} : {}),
-  ...(priceRows.length ? {offers:priceRows.map(row => ({
-    '@type':'Offer', price:row.idr, priceCurrency:'IDR', areaServed:row.region,
-    ...(row.expires ? {priceValidUntil:row.expires} : {}),
-  }))} : {}),
-}] : [];
+const schema = model.status === 'published' ? [jsonLdForModel(model, seo)] : [];
 const variantName = new Map(model.variants.map(variant => [variant.code, variant.name]));
 const coloursFor = (code: string) => model.colours.filter(colour => !colour.variantCodes.length || colour.variantCodes.includes(code));
 const hex = (value: string | null) => value && /^#[0-9a-f]{3,8}$/i.test(value) ? value : undefined;

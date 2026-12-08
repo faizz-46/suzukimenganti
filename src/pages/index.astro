@@ -8,9 +8,11 @@ import Profile from '../components/Profile.astro';
 import Inquiry from '../components/Inquiry.astro';
 import { listArticles, listModels } from '../lib/repo/public';
 import { settingImageVisible, siteContext } from '../lib/site';
+import { jsonLdDealer } from '../lib/seo';
 import { href } from '../lib/paths';
 const site = await siteContext(Astro.locals);
-const { homepage, business, preview, today } = site;
+const { homepage, business, preview, today, seo } = site;
+const dealerLd = jsonLdDealer({ seo, business });
 const [vehicles, articles] = await Promise.all([listModels({ preview, today }), listArticles({ today, preview })]);
 const pick = <T extends { slug: string }>(items: T[], slugs: string[]) => slugs.flatMap(slug => items.filter(item => item.slug === slug));
 const configuredVehicles = pick(vehicles, homepage.featuredVehicles);
@@ -35,7 +37,7 @@ const faqs = [
   ['Bagaimana cara mengecek ketersediaan unit?', 'Sebutkan model, tipe, dan warna saat berkonsultasi agar ketersediaan dapat diperiksa.'],
 ];
 ---
-<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined}>
+<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined} schema={dealerLd ? [dealerLd] : []}>
   <section class:list={['hero', { 'no-hero-image': !hero }]} aria-labelledby="hero-title">
     {hero && <picture class="hero-photo">
       <source srcset={href(hero.mobile.src)} media="(max-width: 640px)" />
