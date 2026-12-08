@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "suzuki-db",
-      "database_id": "REPLACE_WITH_D1_ID",
+      "database_id": "28dc2341-d3dd-4367-bb33-4a5265d65163",
       "migrations_dir": "migrations"
     }
   ],
