@@ -49,12 +49,52 @@ export type SiteSettings = { business: Business; homepage: Homepage; seo: Seo; p
 const SECTION_KEYS: (keyof HomepageSections)[] = ['catalogue', 'funding', 'promotions', 'profile', 'process', 'articles', 'faq', 'contact'];
 const obj = (v: unknown): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, any> : {});
 
-function normalizeSettings(raw: Map<string, unknown>): SiteSettings {
+/** Legacy Phase 05 image blob, or a media-id reference from the admin. */
+function settingMediaId(slot: unknown): number | null {
+  if (typeof slot === 'number' && Number.isInteger(slot) && slot > 0) return slot;
+  if (slot && typeof slot === 'object' && typeof (slot as { mediaId?: unknown }).mediaId === 'number') {
+    const id = (slot as { mediaId: number }).mediaId;
+    return Number.isInteger(id) && id > 0 ? id : null;
+  }
+  return null;
+}
+
+function settingImageFromMedia(m: MediaRow | undefined): SettingImage | undefined {
+  if (!m || m.kind !== 'image') return undefined;
+  const widths = [...(m.widths ?? [])].filter(w => Number.isInteger(w) && w > 0).sort((a, b) => a - b);
+  if (!widths.length) return undefined;
+  const largest = widths[widths.length - 1];
+  return {
+    src: mediaUrl(m.key, largest),
+    alt: m.alt, width: m.width ?? largest, height: m.height ?? Math.round(largest * 9 / 16),
+    rights: m.rights, ...(m.caption ? { caption: m.caption } : {}), ...(m.credit ? { credit: m.credit } : {}),
+  };
+}
+
+/** Prefer a resolved media id; fall back to a legacy inline SettingImage blob from the seed. */
+function resolveSettingImage(slot: unknown, byId: Map<number, MediaRow>): SettingImage | undefined {
+  const id = settingMediaId(slot);
+  if (id != null) return settingImageFromMedia(byId.get(id));
+  if (slot && typeof slot === 'object' && typeof (slot as SettingImage).src === 'string') {
+    const img = slot as SettingImage;
+    if (img.src && img.width && img.height && (img.rights === 'approved' || img.rights === 'reference')) return img;
+  }
+  return undefined;
+}
+
+function normalizeSettings(raw: Map<string, unknown>, byId: Map<number, MediaRow> = new Map()): SiteSettings {
   const b = obj(raw.get('business'));
   const h = obj(raw.get('homepage'));
   const s = obj(raw.get('seo'));
   const p = obj(raw.get('profile'));
   const sections = obj(h.sections);
+  const branding = obj(b.branding);
+  const emblem = resolveSettingImage(b.emblemMediaId ?? branding.emblemMediaId ?? branding.emblem, byId);
+  const dealershipMark = resolveSettingImage(b.dealershipMarkMediaId ?? branding.dealershipMarkMediaId ?? branding.dealershipMark, byId);
+  const desktop = resolveSettingImage(h.desktopMediaId ?? h.desktop, byId);
+  const mobile = resolveSettingImage(h.mobileMediaId ?? h.mobile, byId);
+  const social = resolveSettingImage(s.socialMediaId ?? s.social, byId);
+  const portrait = resolveSettingImage(p.portraitMediaId ?? p.portrait, byId);
   return {
     business: {
       ...b,
@@ -64,6 +104,7 @@ function normalizeSettings(raw: Map<string, unknown>): SiteSettings {
       contactLabel: b.contactLabel ?? 'Konsultasi WhatsApp',
       serviceAreas: Array.isArray(b.serviceAreas) ? b.serviceAreas : [],
       socials: Array.isArray(b.socials) ? b.socials : [],
+      ...(emblem || dealershipMark ? { branding: { ...(emblem ? { emblem } : {}), ...(dealershipMark ? { dealershipMark } : {}) } } : {}),
     } as Business,
     homepage: {
       ...h,
@@ -73,9 +114,10 @@ function normalizeSettings(raw: Map<string, unknown>): SiteSettings {
       featuredVehicles: Array.isArray(h.featuredVehicles) ? h.featuredVehicles : [],
       featuredArticles: Array.isArray(h.featuredArticles) ? h.featuredArticles : [],
       sections: Object.fromEntries(SECTION_KEYS.map(k => [k, sections[k] !== false])) as HomepageSections,
+      ...(desktop ? { desktop } : {}), ...(mobile ? { mobile } : {}),
     } as Homepage,
-    seo: { ...s, index: s.index === true } as Seo,
-    profile: { ...p, visible: p.visible === true } as Person,
+    seo: { ...s, index: s.index === true, ...(social ? { social } : {}) } as Seo,
+    profile: { ...p, visible: p.visible === true, ...(portrait ? { portrait } : {}) } as Person,
   };
 }
 
@@ -84,8 +126,25 @@ async function readSettings(keys: string[]) {
   return new Map(rows.map(r => [r.key, r.value]));
 }
 
+function collectSettingMediaIds(raw: Map<string, unknown>): number[] {
+  const ids: number[] = [];
+  const push = (v: unknown) => { const id = settingMediaId(v); if (id != null) ids.push(id); };
+  const b = obj(raw.get('business'));
+  const branding = obj(b.branding);
+  const h = obj(raw.get('homepage'));
+  const s = obj(raw.get('seo'));
+  const p = obj(raw.get('profile'));
+  push(b.emblemMediaId); push(b.dealershipMarkMediaId);
+  push(branding.emblemMediaId); push(branding.dealershipMarkMediaId);
+  push(h.desktopMediaId); push(h.mobileMediaId);
+  push(s.socialMediaId); push(p.portraitMediaId);
+  return ids;
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
-  return normalizeSettings(await readSettings(['business', 'homepage', 'seo', 'profile']));
+  const raw = await readSettings(['business', 'homepage', 'seo', 'profile']);
+  const byId = await loadMedia(collectSettingMediaIds(raw));
+  return normalizeSettings(raw, byId);
 }
 
 /** One query for what the middleware needs on every request. */

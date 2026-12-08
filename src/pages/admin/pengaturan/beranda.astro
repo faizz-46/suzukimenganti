@@ -1,0 +1,94 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import { listMediaOptions } from '../../../lib/repo/admin/models';
+import { getSettingsEditor, homepageSchema, saveHomepage } from '../../../lib/repo/admin/settings';
+import { listModels } from '../../../lib/repo/public';
+
+const editor = await getSettingsEditor();
+let failed = false;
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+let updatedAt = editor.updatedAt.homepage;
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  raw = form ?? {};
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    const parsed = await validate(form, homepageSchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await saveHomepage(parsed.data, submittedAt || null);
+    return Astro.redirect('/admin/pengaturan/beranda/?disimpan=1', 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors; alert = e.errors._form ?? 'Periksa isian yang ditandai.'; Astro.response.status = 400;
+    } else throw e;
+    failed = true; updatedAt = submittedAt;
+  }
+}
+
+const [mediaOptions, models] = await Promise.all([listMediaOptions(), listModels({ preview: true })]);
+const h = editor.homepage;
+const s = (v: unknown) => (v == null ? '' : String(v));
+const val = (key: string, stored: unknown) => s(failed ? raw[key] : stored);
+const list = (v: unknown): string[] => (v == null || v === '' ? [] : Array.isArray(v) ? v.map(String) : [String(v)]);
+const checked = (key: string, stored: boolean) => failed ? raw[key] === 'on' || raw[key] === true : stored;
+const featured = failed ? list(raw.featuredVehicles) : h.featuredVehicles;
+const err = (key: string) => errors[key];
+const saved = Astro.url.searchParams.has('disimpan') && !failed;
+const sections = h.sections;
+---
+<AdminLayout title="Beranda">
+  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <h1>Beranda</h1>
+  {saved && <p class="ok" role="status">Pengaturan beranda disimpan.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  <form method="post" novalidate class="card">
+    <input type="hidden" name="updated_at" value={updatedAt} />
+    <Field label="Judul utama" name="headline" value={val('headline', h.headline)} error={err('headline')} required maxlength={200} />
+    <Field label="Kalimat pendukung" name="description" value={val('description', h.description)} error={err('description')} required textarea maxlength={600} />
+    <Field label="Keterangan foto" name="caption" value={val('caption', h.caption)} error={err('caption')} maxlength={200} />
+    <Field label="Label tombol katalog" name="primaryCta" value={val('primaryCta', h.primaryCta)} error={err('primaryCta')} required maxlength={80} />
+    <Field label="Label tautan harga" name="secondaryCta" value={val('secondaryCta', h.secondaryCta)} error={err('secondaryCta')} required maxlength={80} />
+    <Field label="Label konsultasi" name="contactCta" value={val('contactCta', h.contactCta)} error={err('contactCta')} required maxlength={80} />
+    <MediaField label="Foto desktop" name="desktopMediaId" value={failed ? raw.desktopMediaId : h.desktopMediaId} options={mediaOptions} error={err('desktopMediaId')} />
+    <MediaField label="Foto ponsel" name="mobileMediaId" value={failed ? raw.mobileMediaId : h.mobileMediaId} options={mediaOptions} error={err('mobileMediaId')} />
+
+    <fieldset>
+      <legend>Model pilihan</legend>
+      <div class="check-grid">
+        {models.map(m => (
+          <label class="check"><input type="checkbox" name="featuredVehicles" value={m.slug} checked={featured.includes(m.slug)} /> {m.name}</label>
+        ))}
+      </div>
+    </fieldset>
+
+    <Field label="Slug promo pilihan" name="featuredPromotion" value={val('featuredPromotion', h.featuredPromotion)} error={err('featuredPromotion')} maxlength={80} />
+
+    <fieldset>
+      <legend>Bagian yang ditampilkan</legend>
+      <label class="check"><input type="checkbox" name="sectionCatalogue" checked={checked('sectionCatalogue', sections.catalogue)} /> Katalog</label>
+      <label class="check"><input type="checkbox" name="sectionFunding" checked={checked('sectionFunding', sections.funding)} /> Harga dan pembiayaan</label>
+      <label class="check"><input type="checkbox" name="sectionPromotions" checked={checked('sectionPromotions', sections.promotions)} /> Promosi</label>
+      <label class="check"><input type="checkbox" name="sectionProfile" checked={checked('sectionProfile', sections.profile)} /> Profil</label>
+      <label class="check"><input type="checkbox" name="sectionProcess" checked={checked('sectionProcess', sections.process)} /> Proses pembelian</label>
+      <label class="check"><input type="checkbox" name="sectionArticles" checked={checked('sectionArticles', sections.articles)} /> Artikel</label>
+      <label class="check"><input type="checkbox" name="sectionFaq" checked={checked('sectionFaq', sections.faq)} /> Tanya jawab</label>
+      <label class="check"><input type="checkbox" name="sectionContact" checked={checked('sectionContact', sections.contact)} /> Kontak</label>
+    </fieldset>
+
+    <div class="actions"><button type="submit">Simpan</button></div>
+  </form>
+</AdminLayout>
+<style is:global>
+  .admin .check-grid { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .5rem; }
+</style>
+<script>
+  import '../../../admin/upload';
+</script>

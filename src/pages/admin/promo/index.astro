@@ -1,0 +1,37 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import { dateLabel } from '../../../lib/domain';
+import { statusLabel } from '../../../lib/repo/admin/common';
+import { listPromotionsAdmin } from '../../../lib/repo/admin/promotions';
+
+const rows = await listPromotionsAdmin();
+const saved = Astro.url.searchParams.has('disimpan');
+---
+<AdminLayout title="Promo">
+  <div class="head">
+    <h1>Promo</h1>
+    <p class="actions" style="margin:0">
+      <a class="button" href="/admin/promo/baru/">Tambah promo</a>
+    </p>
+  </div>
+  {saved && <p class="ok" role="status">Promo disimpan.</p>}
+  <p class="muted">Promo terbit tampil di situs selama tanggal mulai–berakhir (inklusif, WIB).</p>
+  {rows.length ? (
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Judul</th><th scope="col">Status</th><th scope="col">Mulai</th><th scope="col">Berakhir</th><th scope="col">Alamat</th></tr></thead>
+        <tbody>
+          {rows.map(p => (
+            <tr>
+              <th scope="row"><a href={`/admin/promo/${p.id}/`}>{p.title}</a></th>
+              <td><span class:list={['badge', p.status]}>{statusLabel(p.status)}</span></td>
+              <td>{p.starts ? <time datetime={p.starts}>{dateLabel(p.starts)}</time> : '—'}</td>
+              <td>{p.expires ? <time datetime={p.expires}>{dateLabel(p.expires)}</time> : '—'}</td>
+              <td>/promo/{p.slug}/</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p class="card">Belum ada promo.</p>}
+</AdminLayout>

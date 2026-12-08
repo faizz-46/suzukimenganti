@@ -87,7 +87,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
       </div>
     </header>
     <main id="main">
-      {preview && <p class="demo-banner">Pratinjau. Halaman ini dapat menampilkan draf dan foto referensi yang belum terbit.</p>}
+      {preview && <p class="demo-banner preview-banner" role="status">Pratinjau: halaman ini dapat berisi draf dan foto referensi.</p>}
       {crumbs.length > 0 && <nav class="shell breadcrumbs" aria-label="Jejak navigasi"><ol>{breadcrumbs.map(({ label, path: url }, index) =>
         <li>{index < breadcrumbs.length - 1 && url ? <a href={href(url)}>{label}</a> : <span aria-current="page">{label}</span>}</li>)}</ol></nav>}
       <slot />

@@ -1,0 +1,167 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
+import RowsTable from '../../../components/admin/RowsTable.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { statusLabel, ValidationError } from '../../../lib/repo/admin/common';
+import { listMediaOptions } from '../../../lib/repo/admin/models';
+import { listModelOptions } from '../../../lib/repo/admin/articles';
+import { getPromotionEditor, promotionSchema, savePromotion, deletePromotion } from '../../../lib/repo/admin/promotions';
+
+const BLANK_TERMS = 2;
+const param = Astro.params.id ?? '';
+const isNew = param === 'baru';
+const id = isNew ? undefined : Number(param);
+if (!isNew && !(Number.isInteger(id) && id! > 0)) return Astro.rewrite('/404/');
+const editor = id ? await getPromotionEditor(id) : null;
+if (!isNew && !editor) return Astro.rewrite('/404/');
+
+let failed = false;
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+let updatedAt = editor?.promotion.updatedAt ?? '';
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  raw = form ?? {};
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    if (raw._action === 'hapus' && id) {
+      await deletePromotion(id, submittedAt || updatedAt);
+      return Astro.redirect('/admin/promo/?disimpan=1', 303);
+    }
+    const parsed = await validate(form, promotionSchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    const saved = await savePromotion({ id, ...parsed.data }, submittedAt || null);
+    return Astro.redirect(`/admin/promo/${saved.id}/?disimpan=1`, 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors;
+      alert = e.errors._form ?? 'Periksa isian yang ditandai.';
+      Astro.response.status = 400;
+    } else throw e;
+    failed = true;
+    updatedAt = submittedAt;
+  }
+}
+
+const [mediaOptions, modelOptions] = await Promise.all([listMediaOptions(), listModelOptions()]);
+const promo = editor?.promotion;
+const s = (v: unknown) => (v == null ? '' : String(v));
+const val = (key: string, stored: unknown) => s(failed ? raw[key] : stored);
+const list = (v: unknown): string[] => (v == null || v === '' ? [] : Array.isArray(v) ? v.map(String) : [String(v)]);
+const selectedModels = failed ? list(raw.modelIds) : (editor?.modelIds ?? []).map(String);
+const err = (key: string) => errors[key];
+
+function termRows(): [string, Record<string, unknown>][] {
+  if (failed && raw.terms && typeof raw.terms === 'object') {
+    return Object.entries(raw.terms as Record<string, Record<string, unknown>>)
+      .filter(([k]) => /^\d+$/.test(k)).sort((a, b) => Number(a[0]) - Number(b[0]));
+  }
+  const stored = (promo?.terms ?? []).map((text) => ({ text }));
+  return [...stored, ...Array.from({ length: BLANK_TERMS }, () => ({}))]
+    .map((r, i) => [String(i), r as Record<string, unknown>]);
+}
+
+const title = promo ? promo.title : 'Promo baru';
+const previewHref = promo ? `/promo/${promo.slug}/?pratinjau=1` : '';
+const saved = Astro.url.searchParams.has('disimpan') && !failed;
+const statusOf = (st: string) => (st === 'published' ? '' : ` (${statusLabel(st)})`);
+---
+<AdminLayout title={title}>
+  <p><a href="/admin/promo/">← Semua promo</a></p>
+  <div class="head">
+    <h1>{title}</h1>
+    {promo && <p><span class:list={['badge', promo.status]}>{statusLabel(promo.status)}</span></p>}
+  </div>
+  {saved && <p class="ok" role="status">Promo disimpan.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+
+  <form method="post" novalidate class="card">
+    <input type="hidden" name="updated_at" value={updatedAt} />
+    <Field label="Judul" name="title" value={val('title', promo?.title)} error={err('title')} required maxlength={160} data-slug-source />
+    <Field label="Slug" name="slug" value={val('slug', promo?.slug)} error={err('slug')} hint="Alamat halaman, misalnya /promo/nama-promo/." maxlength={80} data-slug-target />
+    <Field label="Deskripsi" name="description" value={val('description', promo?.description)} error={err('description')} textarea maxlength={2000} />
+
+    <MediaField
+      label="Karya seni"
+      name="artworkMediaId"
+      value={failed ? raw.artworkMediaId : promo?.artworkMediaId}
+      options={mediaOptions}
+      error={err('artworkMediaId')}
+      kind="image"
+    />
+
+    <div class="grid-2">
+      <Field label="Tanggal mulai" name="starts" type="date" value={val('starts', promo?.starts)} error={err('starts')} />
+      <Field label="Tanggal berakhir" name="expires" type="date" value={val('expires', promo?.expires)} error={err('expires')} />
+    </div>
+
+    <fieldset>
+      <legend>Syarat</legend>
+      <RowsTable id="terms" addLabel="Tambah syarat">
+        {termRows().map(([i, r]) => (
+          <tr>
+            <td>
+              <input type="text" name={`terms.${i}.text`} value={s(r.text)} maxlength="500" aria-label="Syarat" />
+              {err(`terms.${i}.text`) && <p class="field-error">{err(`terms.${i}.text`)}</p>}
+            </td>
+            <td><label><input type="checkbox" name={`terms.${i}.hapus`} checked={!!r.hapus} /> Hapus</label></td>
+          </tr>
+        ))}
+        <template>
+          <tr>
+            <td><input type="text" name="terms.__i__.text" maxlength="500" aria-label="Syarat" /></td>
+            <td><label><input type="checkbox" name="terms.__i__.hapus" /> Hapus</label></td>
+          </tr>
+        </template>
+      </RowsTable>
+    </fieldset>
+
+    <fieldset>
+      <legend>Model terkait</legend>
+      {err('modelIds') && <p class="field-error">{err('modelIds')}</p>}
+      <div class="check-grid">
+        {modelOptions.map(m => (
+          <label class="check">
+            <input type="checkbox" name="modelIds" value={m.id} checked={selectedModels.includes(String(m.id))} />
+            {m.name}{statusOf(m.status)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <Field label="Alamat sumber" name="sourceUrl" type="url" value={val('sourceUrl', promo?.sourceUrl)} error={err('sourceUrl')} maxlength={500} />
+    <Field label="Nama sumber" name="sourceLabel" value={val('sourceLabel', promo?.sourceLabel)} error={err('sourceLabel')} maxlength={120} />
+    <Field label="Pesan WhatsApp" name="inquiry" value={val('inquiry', promo?.inquiry)} error={err('inquiry')} textarea maxlength={500}
+      hint="Opsional. Mengganti pesan default saat pengunjung menekan WhatsApp dari halaman promo ini." />
+
+    <div class="actions sticky-actions">
+      {promo && <button type="submit" name="status" value="">Simpan</button>}
+      <button type="submit" name="status" value="draft" class:list={{ secondary: !!promo }}>Simpan draf</button>
+      <button type="submit" name="status" value="review" class="secondary">Kirim ke tinjauan</button>
+      <button type="submit" name="status" value="published" class="secondary">Terbitkan</button>
+      {promo && <a class="button secondary" href={previewHref} target="_blank" rel="noopener">Pratinjau</a>}
+    </div>
+  </form>
+
+  {promo && (
+    <form method="post" class="card" style="margin-top:1.5rem" onsubmit="return confirm('Hapus promo ini?');">
+      <input type="hidden" name="updated_at" value={updatedAt} />
+      <input type="hidden" name="_action" value="hapus" />
+      <button type="submit" class="danger">Hapus promo</button>
+    </form>
+  )}
+</AdminLayout>
+<style is:global>
+  .admin .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  .admin .check-grid { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .5rem; }
+  @media (max-width: 560px) { .admin .grid-2 { grid-template-columns: 1fr; } }
+</style>
+<script>
+  import '../../../admin/tabs';
+  import '../../../admin/upload';
+</script>

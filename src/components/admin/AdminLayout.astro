@@ -16,8 +16,8 @@ const nav: { label: string; href: string; ready: boolean }[] = [
   { label: 'Media', href: '/admin/media/', ready: true },
   { label: 'Harga OTR', href: '/admin/harga/', ready: true },
   { label: 'Artikel', href: '/admin/artikel/', ready: true },
-  { label: 'Promo', href: '/admin/promo/', ready: false },
-  { label: 'Pengaturan', href: '/admin/pengaturan/', ready: false },
+  { label: 'Promo', href: '/admin/promo/', ready: true },
+  { label: 'Pengaturan', href: '/admin/pengaturan/', ready: true },
   { label: 'Akun', href: '/admin/akun/admin/', ready: true },
 ];
 const section = (href: string) => href === '/admin/' ? path === '/admin/' : path.startsWith(href.replace(/admin\/$/, ''));

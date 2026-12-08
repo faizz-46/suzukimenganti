@@ -1,0 +1,66 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import { listMediaOptions } from '../../../lib/repo/admin/models';
+import { getSettingsEditor, profileSchema, saveProfile } from '../../../lib/repo/admin/settings';
+
+const editor = await getSettingsEditor();
+let failed = false;
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+let updatedAt = editor.updatedAt.profile;
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  raw = form ?? {};
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    const parsed = await validate(form, profileSchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await saveProfile(parsed.data, submittedAt || null);
+    return Astro.redirect('/admin/pengaturan/profil/?disimpan=1', 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors; alert = e.errors._form ?? 'Periksa isian yang ditandai.'; Astro.response.status = 400;
+    } else throw e;
+    failed = true; updatedAt = submittedAt;
+  }
+}
+
+const mediaOptions = await listMediaOptions();
+const p = editor.profile;
+const s = (v: unknown) => (v == null ? '' : String(v));
+const val = (key: string, stored: unknown) => s(failed ? raw[key] : stored);
+const checked = (key: string, stored: boolean) => failed ? raw[key] === 'on' || raw[key] === true : stored;
+const err = (key: string) => errors[key];
+const saved = Astro.url.searchParams.has('disimpan') && !failed;
+---
+<AdminLayout title="Profil Sales Head">
+  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <h1>Profil Sales Head</h1>
+  {saved && <p class="ok" role="status">Profil disimpan.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  <form method="post" novalidate class="card">
+    <input type="hidden" name="updated_at" value={updatedAt} />
+    <label class="check"><input type="checkbox" name="visible" checked={checked('visible', p.visible)} /> Tampilkan profil</label>
+    <Field label="Nama profesional" name="name" value={val('name', p.name)} error={err('name')} maxlength={120} />
+    <Field label="Jabatan" name="title" value={val('title', p.title)} error={err('title')} maxlength={120} />
+    <Field label="Biografi" name="introduction" value={val('introduction', p.introduction)} error={err('introduction')} textarea maxlength={2000} />
+    <Field label="Pengalaman terverifikasi" name="experience" value={val('experience', p.experience)} error={err('experience')} textarea maxlength={2000} />
+    <Field label="Informasi kontak profesional" name="contact" value={val('contact', p.contact)} error={err('contact')} maxlength={200} />
+    <MediaField label="Potret profesional" name="portraitMediaId" value={failed ? raw.portraitMediaId : p.portraitMediaId}
+      options={mediaOptions} error={err('portraitMediaId')} />
+    <Field label="URL sumber" name="sourceUrl" type="url" value={val('sourceUrl', p.source?.url)} error={err('sourceUrl')} maxlength={500} />
+    <Field label="Nama sumber" name="sourceLabel" value={val('sourceLabel', p.source?.label)} error={err('sourceLabel')} maxlength={120} />
+    <Field label="Tanggal pemeriksaan" name="sourceChecked" type="date" value={val('sourceChecked', p.source?.checked)} error={err('sourceChecked')} />
+    <div class="actions"><button type="submit">Simpan</button></div>
+  </form>
+</AdminLayout>
+<script>
+  import '../../../admin/upload';
+</script>

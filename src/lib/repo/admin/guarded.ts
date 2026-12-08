@@ -15,8 +15,8 @@ export const toStmt = (q: Query) => {
 };
 
 /** Tables with an `id` and `updated_at` that can be claimed (the name goes into SQL, so it is allowlisted). */
-const GUARDED = new Set(['models', 'articles', 'article_categories']);
-export type GuardedTable = 'models' | 'articles' | 'article_categories';
+const GUARDED = new Set(['models', 'articles', 'article_categories', 'promotions']);
+export type GuardedTable = 'models' | 'articles' | 'article_categories' | 'promotions';
 
 /**
  * Runs `claim` (a guarded UPDATE that moves `<table>.updated_at` from `old` to `next`) and the

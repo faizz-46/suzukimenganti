@@ -1,0 +1,87 @@
+---
+import AdminLayout from '../../../components/admin/AdminLayout.astro';
+import Field from '../../../components/admin/Field.astro';
+import MediaField from '../../../components/admin/MediaField.astro';
+import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
+import { ValidationError } from '../../../lib/repo/admin/common';
+import { listMediaOptions } from '../../../lib/repo/admin/models';
+import { businessSchema, getSettingsEditor, saveBusiness } from '../../../lib/repo/admin/settings';
+
+const editor = await getSettingsEditor();
+let failed = false;
+let raw: Record<string, unknown> = {};
+let errors: Record<string, string> = {};
+let alert = '';
+let updatedAt = editor.updatedAt.business;
+
+if (Astro.request.method === 'POST') {
+  const form = await readNestedForm(Astro.request);
+  raw = form ?? {};
+  const submittedAt = typeof raw.updated_at === 'string' ? raw.updated_at : '';
+  try {
+    const parsed = await validate(form, businessSchema);
+    if (!parsed.ok) throw new ValidationError(parsed.errors);
+    await saveBusiness(parsed.data, submittedAt || null);
+    return Astro.redirect('/admin/pengaturan/bisnis/?disimpan=1', 303);
+  } catch (e) {
+    if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
+    else if (e instanceof ValidationError) {
+      errors = e.errors; alert = e.errors._form ?? 'Periksa isian yang ditandai.'; Astro.response.status = 400;
+    } else throw e;
+    failed = true; updatedAt = submittedAt;
+  }
+}
+
+const mediaOptions = await listMediaOptions();
+const b = editor.business;
+const s = (v: unknown) => (v == null ? '' : String(v));
+const val = (key: string, stored: unknown) => s(failed ? raw[key] : stored);
+const checked = (key: string, stored: boolean) => failed ? raw[key] === 'on' || raw[key] === true : stored;
+const err = (key: string) => errors[key];
+const saved = Astro.url.searchParams.has('disimpan') && !failed;
+const hoursText = failed ? s(raw.showroomHours) : (b.showroom?.hours ?? []).join('\n');
+---
+<AdminLayout title="Informasi bisnis">
+  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <h1>Informasi bisnis</h1>
+  {saved && <p class="ok" role="status">Informasi bisnis disimpan.</p>}
+  {alert && <p class="alert" role="alert">{alert}</p>}
+  <form method="post" novalidate class="card">
+    <input type="hidden" name="updated_at" value={updatedAt} />
+    <Field label="Nama bisnis untuk publik" name="displayName" value={val('displayName', b.displayName)} error={err('displayName')} required maxlength={160} />
+    <Field label="Nama singkat dalam navigasi" name="dealerName" value={val('dealerName', b.dealerName)} error={err('dealerName')} required maxlength={120} />
+    <Field label="Label tombol WhatsApp" name="contactLabel" value={val('contactLabel', b.contactLabel)} error={err('contactLabel')} required maxlength={80} />
+    <label class="check"><input type="checkbox" name="publicationAuthorized" checked={checked('publicationAuthorized', b.publicationAuthorized)} /> Izin identitas bisnis dikonfirmasi</label>
+    <Field label="URL bukti izin identitas" name="authorizationUrl" type="url" value={val('authorizationUrl', b.authorizationSource?.url)} error={err('authorizationUrl')} maxlength={500} />
+    <Field label="Nama bukti izin" name="authorizationLabel" value={val('authorizationLabel', b.authorizationSource?.label)} error={err('authorizationLabel')} maxlength={120} />
+
+    <fieldset>
+      <legend>Identitas visual</legend>
+      <MediaField label="Emblem Suzuki" name="emblemMediaId" value={failed ? raw.emblemMediaId : b.emblemMediaId} options={mediaOptions} error={err('emblemMediaId')} />
+      <MediaField label="Logo dealer" name="dealershipMarkMediaId" value={failed ? raw.dealershipMarkMediaId : b.dealershipMarkMediaId} options={mediaOptions} error={err('dealershipMarkMediaId')} />
+    </fieldset>
+
+    <fieldset>
+      <legend>Showroom</legend>
+      <Field label="Nama showroom" name="showroomName" value={val('showroomName', b.showroom?.name)} error={err('showroomName')} maxlength={160} />
+      <Field label="Alamat" name="showroomAddress" value={val('showroomAddress', b.showroom?.address)} error={err('showroomAddress')} textarea maxlength={500} />
+      <Field label="Jam buka (WIB), satu baris per jadwal" name="showroomHours" value={hoursText} error={err('showroomHours')} textarea />
+      <Field label="Tautan Google Maps" name="showroomMapUrl" type="url" value={val('showroomMapUrl', b.showroom?.mapUrl)} error={err('showroomMapUrl')} maxlength={500} />
+      <Field label="Telepon showroom" name="showroomPhone" value={val('showroomPhone', b.showroom?.phone)} error={err('showroomPhone')} maxlength={40} />
+    </fieldset>
+
+    <fieldset>
+      <legend>Kontak WhatsApp</legend>
+      <Field label="Nomor WhatsApp Business" name="whatsappNumber" value={val('whatsappNumber', b.whatsapp?.number)} error={err('whatsappNumber')}
+        hint="Format internasional tanpa tanda tambah atau spasi, misalnya 6281234567890." maxlength={20} />
+      <label class="check"><input type="checkbox" name="whatsappVerified" checked={checked('whatsappVerified', !!b.whatsapp?.verified)} /> Nomor telah diverifikasi</label>
+      <Field label="URL sumber verifikasi" name="whatsappSourceUrl" type="url" value={val('whatsappSourceUrl', b.whatsapp?.source?.url)} error={err('whatsappSourceUrl')} maxlength={500} />
+      <Field label="Nama sumber" name="whatsappSourceLabel" value={val('whatsappSourceLabel', b.whatsapp?.source?.label)} error={err('whatsappSourceLabel')} maxlength={120} />
+    </fieldset>
+
+    <div class="actions"><button type="submit">Simpan</button></div>
+  </form>
+</AdminLayout>
+<script>
+  import '../../../admin/upload';
+</script>

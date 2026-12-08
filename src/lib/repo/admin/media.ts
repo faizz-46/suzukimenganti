@@ -52,6 +52,17 @@ async function usage(id?: number): Promise<Map<number, number>> {
      )${id == null ? '' : ' WHERE mid = ?'} GROUP BY mid`,
   );
   stmts.push(id == null ? inline : inline.bind(id));
+  // Settings image slots stored as media ids (homepage/seo/profile/business).
+  const settingsIds = env.DB.prepare(
+    `SELECT mid AS id, COUNT(*) AS n FROM (
+       SELECT CAST(t.value AS INTEGER) AS mid
+       FROM settings s, json_tree(s.value) t
+       WHERE json_valid(s.value) AND t.type = 'integer'
+         AND t.key IN ('desktopMediaId','mobileMediaId','socialMediaId','portraitMediaId','emblemMediaId','dealershipMarkMediaId')
+         AND CAST(t.value AS INTEGER) > 0
+     )${id == null ? '' : ' WHERE mid = ?'} GROUP BY mid`,
+  );
+  stmts.push(id == null ? settingsIds : settingsIds.bind(id));
   const out = new Map<number, number>();
   for (const res of await env.DB.batch<{ id: number; n: number }>(stmts)) {
     for (const r of res.results) out.set(r.id, (out.get(r.id) ?? 0) + r.n);

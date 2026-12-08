@@ -206,7 +206,10 @@
 .credit-price-hint { min-height: 2.7em; }
 .price-sim-link { display: block; margin-block-start: .45rem; }
 
-.demo-banner { margin: 0; padding: .65rem 1rem; background: #f1e9d9; text-align: center; font-size: .875rem; color: #322917; }
+.demo-banner, .preview-banner {
+  position: sticky; top: 0; z-index: 20; margin: 0; padding: .65rem 1rem;
+  background: #f1e9d9; text-align: center; font-size: .875rem; color: #322917;
+}
 
 /* Task 6: D1-backed model page sections and catalogue tabs (plain, in the Phase 05 style). */
 .category-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem 0; }

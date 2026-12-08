@@ -1,12 +1,80 @@
 ---
-// Placeholder dashboard; the Ringkasan (draft counts, expiring prices, promotions, latest articles) comes later.
 import AdminLayout from '../../components/admin/AdminLayout.astro';
+import { dateLabel, idr } from '../../lib/domain';
+import { getDashboard } from '../../lib/repo/admin/settings';
+import { statusLabel } from '../../lib/repo/admin/common';
+
 const admin = Astro.locals.admin!;
+const dash = await getDashboard(Astro.locals.today);
+const fmtBytes = (n: number) => n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} GB` : n >= 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
 ---
 <AdminLayout title="Ringkasan">
   <h1>Ringkasan</h1>
-  <div class="card">
-    <p>Selamat datang, {admin.name}.</p>
-    <p class="muted">Menu pengelolaan konten akan tersedia di sini.</p>
-  </div>
+  <p class="muted">Selamat datang, {admin.name}.</p>
+
+  <section class="card" style="margin-top:1rem">
+    <h2>Draf yang perlu perhatian</h2>
+    <ul class="plain">
+      <li><a href="/admin/mobil/">Mobil draf</a>: {dash.drafts.models}</li>
+      <li><a href="/admin/artikel/">Artikel draf</a>: {dash.drafts.articles}</li>
+      <li><a href="/admin/promo/">Promo draf</a>: {dash.drafts.promotions}</li>
+    </ul>
+  </section>
+
+  <section class="card" style="margin-top:1rem">
+    <h2>Harga OTR berakhir dalam 14 hari</h2>
+    {dash.expiringPrices.length ? (
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Harga</th><th>Berakhir</th></tr></thead>
+          <tbody>
+            {dash.expiringPrices.map(p => (
+              <tr>
+                <td>{p.model}</td>
+                <td>{idr(p.idr)}</td>
+                <td><time datetime={p.expires}>{dateLabel(p.expires)}</time></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <p class="muted">Tidak ada harga yang segera berakhir.</p>}
+  </section>
+
+  <section class="card" style="margin-top:1rem">
+    <h2>Promo berakhir dalam 7 hari</h2>
+    {dash.endingPromos.length ? (
+      <ul class="plain">
+        {dash.endingPromos.map(p => (
+          <li><a href={`/admin/promo/${p.id}/`}>{p.title}</a> — <time datetime={p.expires}>{dateLabel(p.expires)}</time></li>
+        ))}
+      </ul>
+    ) : <p class="muted">Tidak ada promo yang segera berakhir.</p>}
+  </section>
+
+  <section class="card" style="margin-top:1rem">
+    <h2>Artikel terbaru</h2>
+    {dash.latestArticles.length ? (
+      <ul class="plain">
+        {dash.latestArticles.map(a => (
+          <li><a href={`/admin/artikel/${a.id}/`}>{a.title}</a> <span class:list={['badge', a.status]}>{statusLabel(a.status)}</span></li>
+        ))}
+      </ul>
+    ) : <p class="muted">Belum ada artikel.</p>}
+  </section>
+
+  <section class="card" style="margin-top:1rem">
+    <h2>Penyimpanan</h2>
+    <p>R2 (media): {fmtBytes(dash.storage.r2Bytes)} / {fmtBytes(dash.storage.r2Cap)}
+      {dash.storage.r2Warn && <span class="alert" style="display:inline;margin-left:.5rem;padding:.2rem .5rem">Mendekati batas 80%</span>}
+    </p>
+    <p>D1 (basis data): {fmtBytes(dash.storage.d1Bytes)} / {fmtBytes(dash.storage.d1Cap)}
+      {dash.storage.d1Warn && <span class="alert" style="display:inline;margin-left:.5rem;padding:.2rem .5rem">Mendekati batas 80%</span>}
+    </p>
+  </section>
 </AdminLayout>
+<style is:global>
+  .admin ul.plain { list-style: none; margin: 0; padding: 0; }
+  .admin ul.plain li { padding: .35rem 0; border-bottom: 1px solid var(--line); }
+  .admin section.card h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+</style>
