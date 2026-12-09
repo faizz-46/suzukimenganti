@@ -5,7 +5,7 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/mas
 ## Masuk dan kata sandi
 
 1. Buka `/admin/masuk/`, isi email dan kata sandi.
-2. Jika kata sandi sementara, sistem memaksa ganti di **Akun → Ganti kata sandi** sebelum menu lain.
+2. Jika kata sandi sementara, sistem memaksa ganti di **Akun** → **Ganti kata sandi** (`/admin/akun/sandi/`) sebelum menu lain.
 3. **Keluar** ada di pojok kanan bilah menu.
 4. Lupa kata sandi: minta admin lain di **Akun** menekan **Atur ulang kata sandi** (ada konfirmasi; kata sandi baru hanya tampil sekali).
 
@@ -17,7 +17,7 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/mas
 | Mobil | Model, tipe, warna, spesifikasi, fitur, galeri |
 | Kategori | Kategori katalog (mis. Mobil Penumpang) |
 | Media | Unggah foto/PDF, hak pakai referensi vs disetujui |
-| Harga OTR | Harga per tipe dan wilayah |
+| Harga OTR | Harga per tipe dan wilayah; subhalaman **Wilayah** untuk daftar wilayah OTR |
 | Artikel | Artikel + kategori artikel + SEO |
 | Promo | Kampanye dan model terkait |
 | Pengaturan | Bisnis, beranda, profil Sales Head, SEO/domain/index |
@@ -39,10 +39,11 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/mas
 
 ## Harga OTR
 
-1. Pilih model di **Harga OTR**.
-2. Tambah baris: tipe, wilayah, nominal IDR, tanggal berlaku, status **Draf** atau **Terverifikasi**.
-3. Harga terverifikasi yang bentrok periode ditolak.
-4. Publik hanya melihat harga terverifikasi yang berlaku (WIB).
+1. Atur nama wilayah di **Harga OTR → Wilayah** jika perlu.
+2. Pilih model di **Harga OTR**.
+3. Tambah baris: tipe, wilayah, nominal IDR, tanggal berlaku, status **Draf** atau **Terverifikasi**.
+4. Harga terverifikasi yang bentrok periode ditolak.
+5. Publik hanya melihat harga terverifikasi yang berlaku (WIB).
 
 ## Artikel
 
@@ -61,7 +62,7 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/mas
 - **Bisnis:** nama tampilan, alamat, jam, WhatsApp, branding.
 - **Beranda:** headline, CTA, foto hero desktop/mobile, model unggulan.
 - **Profil:** Sales Head (nama, jabatan, foto, pengantar).
-- **SEO:** domain kanonik dan sakelar indeks. Jangan menyalakan indeks sebelum konten siap.
+- **SEO global:** domain kanonik HTTPS dan centang **Izinkan Google mengindeks situs**. Jangan menyalakan indeks sebelum konten siap.
 
 ## Pratinjau dan terbit
 

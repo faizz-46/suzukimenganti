@@ -7,7 +7,8 @@ import { getDb } from '../../db';
 import { models, prices, regions, variants } from '../../../db/schema';
 import { assertFresh, ConflictError } from '../../forms';
 import { jakartaDay } from '../../domain';
-import { findPriceConflict, selectActivePrices, type PriceRecord } from '../../pricing';
+import { findPriceConflict, periodLabel, priceHeading, selectActivePrices, type PriceRecord } from '../../pricing';
+export { periodLabel, priceHeading };
 import { bumpContentVersion } from '../public';
 import {
   httpUrl, intField, nextTimestamp, optDate, optText, reqId, slugField, slugify, text,
@@ -75,14 +76,6 @@ export const priceSchema = z.object({
 export const copySchema = z.object({ effective: reqDate });
 
 export const regionSchema = z.object({ name: text(80), slug: slugField, sort: intField(0) });
-
-/** "Desember 2026" from "2026-12-01". */
-export const periodLabel = (effective: string) =>
-  new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${effective}T00:00:00Z`));
-
-/** Heading: "Harga OTR Jakarta Desember 2026" (falls back to "Harga OTR" without prices). */
-export const priceHeading = (region: string | null, effective: string | null) =>
-  ['Harga OTR', region, effective ? periodLabel(effective) : null].filter(Boolean).join(' ');
 
 // ---------------------------------------------------------------- types
 

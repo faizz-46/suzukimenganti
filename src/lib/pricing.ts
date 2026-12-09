@@ -26,3 +26,11 @@ export function startingPrice(rows: PriceRecord[], modelId: number): PriceRecord
   for (const r of rows) if (r.modelId === modelId && (!best || r.idr < best.idr)) best = r;
   return best;
 }
+
+/** "Desember 2026" from "2026-12-01" (calendar day in UTC for stable labels). */
+export const periodLabel = (effective: string) =>
+  new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${effective}T00:00:00Z`));
+
+/** "Harga OTR Jakarta Desember 2026" (falls back to "Harga OTR" without region/period). */
+export const priceHeading = (region: string | null, effective: string | null) =>
+  ['Harga OTR', region, effective ? periodLabel(effective) : null].filter(Boolean).join(' ');

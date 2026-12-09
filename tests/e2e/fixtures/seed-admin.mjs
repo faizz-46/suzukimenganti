@@ -20,6 +20,8 @@ INSERT INTO admins (email, name, password_hash, password_salt, password_iteratio
 VALUES ('${email}', 'Admin E2E', '${b64(new Uint8Array(bits))}', '${b64(salt)}', 100000, 0)
 ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash, password_salt = excluded.password_salt,
   password_iterations = excluded.password_iterations, must_change_password = 0;
+UPDATE models SET status = 'published' WHERE slug IN ('xl7-hybrid', 'new-carry');
+UPDATE articles SET status = 'published', published_on = '2026-01-01' WHERE slug = 'cek-harga-otr';
 `;
 
 mkdirSync(join(root, '.wrangler'), { recursive: true });

@@ -18,7 +18,19 @@ npx wrangler login
 
 ## 3. D1 database
 
-Already created as `suzuki-db`. Confirm `database_id` in `wrangler.jsonc` matches the dashboard.
+This project already has D1 `suzuki-db` (`database_id` in `wrangler.jsonc`). Confirm the id matches **Workers & Pages → D1** in the dashboard.
+
+If you are bootstrapping a **new** Cloudflare account from scratch:
+
+```bash
+npx wrangler d1 create suzuki-db
+```
+
+Copy the returned `database_id` into `wrangler.jsonc` under `d1_databases`, then create the media bucket (section 1) if needed:
+
+```bash
+npx wrangler r2 bucket create suzuki-media
+```
 
 Local migrate:
 
@@ -33,6 +45,8 @@ npm run db:migrate:remote
 ```
 
 ## 4. GitHub Actions deploy
+
+Push the repo to GitHub. Deploy is **GitHub Actions**, not the Workers “Import repository” build UI (the workflow applies migrations and runs `wrangler deploy` for you).
 
 Workflow: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)
 
@@ -73,12 +87,14 @@ npm run seed:local
 
 ## 6. Create the three admins
 
-1. Copy the example into `.secrets/admins.json` (gitignored) with three `{ "name", "email" }` objects.
+1. Create `.secrets/admins.json` (gitignored) as a JSON **array of exactly three** objects: `{ "name": "...", "email": "..." }` each. Emails must be unique.
 2. Run:
 
 ```bash
-npm run admins:create -- --remote
+npm run admins:create -- --remote --yes
 ```
+
+(`--yes` is required for `--remote`; without it the script exits and changes nothing.)
 
 3. Read passwords once from `.secrets/admin-passwords.txt`, hand them over in person, then **delete** that file.
 4. Each admin must change the temporary password at **Akun → Ganti kata sandi** on first login (`/admin/masuk/`).
@@ -87,8 +103,8 @@ npm run admins:create -- --remote
 
 1. Add `suzukipusatjatim.id` to Cloudflare DNS (nameservers at the registrar point to Cloudflare).
 2. Attach the hostname (and `www` if used) as **Custom Domains** on the Worker (also listed under `routes` / domains in `wrangler.jsonc`).
-3. In admin: **Pengaturan → SEO** set the public domain.
-4. Leave **index** off until prices, photos, sales profile and claims are verified.
+3. In admin: open **Pengaturan → SEO global** (`/admin/pengaturan/seo/`) and set the canonical HTTPS domain (e.g. `https://suzukipusatjatim.id`).
+4. Leave **Izinkan Google mengindeks situs** unchecked until prices, photos, sales profile and claims are verified.
 5. Confirm responses still send `X-Robots-Tag: noindex` until you switch indexing on.
 
 ## 8. Retire Vercel

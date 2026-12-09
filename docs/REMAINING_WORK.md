@@ -17,8 +17,8 @@ Plan: [docs/superpowers/plans/2026-11-30-dynamic-cloudflare-site.md](superpowers
 
 ## Owner-only (go-live)
 
-1. Confirm three admin accounts (`npm run admins:create -- --remote` if not done) and hand over passwords once.
-2. Set domain in **Pengaturan → SEO** if needed; keep **index** off until prices, photos and Sales Head details are verified.
+1. Confirm three admin accounts (`npm run admins:create -- --remote --yes` if not done) and hand over passwords once.
+2. Set domain in **Pengaturan → SEO global** if needed; keep **Izinkan Google mengindeks situs** off until prices, photos and Sales Head details are verified.
 3. Mark authorized media **disetujui**; verify OTR rows and promos.
 4. Retire Vercel if still present.
 5. Turn indexing on only when ready; confirm `X-Robots-Tag` drops noindex.

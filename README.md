@@ -20,7 +20,7 @@ Tes: `npm test` · e2e: `npm run test:e2e`.
 - Domain: `suzukipusatjatim.id`
 - Deploy: push ke `main` → GitHub Actions (lihat `docs/SETUP_CLOUDFLARE.md`)
 - Rahasia repo: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-- Indeks pencarian tetap **mati** sampai pemilik mengaktifkannya di **Pengaturan → SEO**
+- Indeks pencarian tetap **mati** sampai pemilik mengaktifkannya di **Pengaturan → SEO global**
 
 ## Panduan
 

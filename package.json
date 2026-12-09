@@ -34,6 +34,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "^4.10.1",
     "@cloudflare/vitest-pool-workers": "0.23.0",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",

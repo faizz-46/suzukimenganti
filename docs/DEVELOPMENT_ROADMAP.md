@@ -21,7 +21,7 @@ Keystatic and the Phase 05 local CMS docs are retired. See `docs/SETUP_CLOUDFLAR
 ## Domain and indexing
 
 - Domain: **suzukipusatjatim.id** (attached to the Worker).
-- SEO domain is set in **Pengaturan → SEO**.
+- SEO domain is set in **Pengaturan → SEO global**.
 - **Indexing stays off** until the owner verifies prices, promotions, sales identity, photos and claims. Responses keep `X-Robots-Tag: noindex` until the switch is on.
 
 ## Free-plan limits (watch)
@@ -33,10 +33,10 @@ Keystatic and the Phase 05 local CMS docs are retired. See `docs/SETUP_CLOUDFLAR
 
 ## Pending owner actions
 
-1. Confirm three admin names/emails and run `npm run admins:create -- --remote` if not done.
+1. Confirm three admin names/emails and run `npm run admins:create -- --remote --yes` if not done.
 2. Authorize vehicle photos, location imagery and Sales Head portrait; mark media **disetujui**.
 3. Verify OTR prices and promotions (IDR, wilayah, tanggal efektif WIB).
-4. Set domain in **Pengaturan → SEO** if empty; turn **index** on only when ready.
+4. Set domain in **Pengaturan → SEO global** if empty; turn on **Izinkan Google mengindeks situs** only when ready.
 5. Retire any remaining Vercel project.
 6. Phase 06 public marketing launch remains gated on that indexing decision.
 

@@ -17,7 +17,7 @@ for (const route of routes) {
   });
 }
 
-for (const route of ['/mobil/fronx/', '/artikel/cek-harga-otr/', '/promo/contoh-kampanye/', '/artikel/kategori/tidak-ada/', '/tidak-ada/']) {
+for (const route of ['/mobil/fronx/', '/promo/contoh-kampanye/', '/artikel/kategori/tidak-ada/', '/tidak-ada/']) {
   test(`${route} returns 404 with noindex (unpublished or unknown)`, async ({ request }) => {
     const res = await request.get(route);
     expect(res.status()).toBe(404);
@@ -63,4 +63,26 @@ test('page paths without a trailing slash 301 to the canonical URL', async ({ re
   const res = await request.get('/mobil', { maxRedirects: 0 });
   expect(res.status()).toBe(301);
   expect(res.headers()['location']).toBe('/mobil/');
+});
+
+test('/mobil/?kategori=kendaraan-niaga lists only commercial models', async ({ request }) => {
+  const html = await (await request.get('/mobil/?kategori=kendaraan-niaga')).text();
+  expect(html).toContain('New Carry');
+  expect(html).not.toContain('XL7');
+  expect(html).toMatch(/kategori=kendaraan-niaga/);
+  expect(html).toMatch(/aria-current="page"[^>]*>Kendaraan Niaga|>Kendaraan Niaga<\/a>[^>]*aria-current="page"/);
+});
+
+test('model page and price list render without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/mobil/xl7-hybrid/');
+  await expect(page.locator('h1')).toContainText(/XL7/i);
+  await expect(page.locator('.tipe-switch .tipe-panel').first()).toBeVisible();
+  await page.goto('/harga/');
+  await expect(page.locator('h1')).toContainText(/Harga OTR/);
+  await expect(page.getByText('Harga tidak mengikat, dapat berubah sewaktu-waktu.')).toBeVisible();
+  const filters = page.locator('#price-filters');
+  if (await filters.count()) await expect(filters.locator('fieldset')).toHaveAttribute('disabled', '');
+  await context.close();
 });

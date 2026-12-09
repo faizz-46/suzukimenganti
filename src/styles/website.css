@@ -9,6 +9,24 @@
   --control-height: 48px;
   background: var(--lila, #F3F0F8);
 }
+/* Serah Terima tokens win over legacy concept-a refinement variables on public pages. */
+.website.refined {
+  --ink: var(--plum, #2B1A3F);
+  --muted: #5E5070;
+  --accent: var(--pita, #C92A52);
+  --surface: var(--putih, #fff);
+  --line: #DCD4E8;
+}
+.website.refined .wordmark { border-inline-start: 0; padding-inline-start: 0; }
+.website .section-heading .eyebrow,
+.website .vehicle .eyebrow,
+.website .editorial .eyebrow,
+.website .about .eyebrow,
+.website .faq .eyebrow { color: var(--muted); }
+.price-model-group + .price-model-group { margin-top: clamp(2rem, 5vw, 3.5rem); }
+.price-model-heading { font-size: clamp(1.5rem, 3vw, 2.2rem); margin-bottom: 1rem; }
+.price-model-heading a { text-decoration: none; color: inherit; }
+.price-model-heading a:hover { color: var(--pita, #C92A52); }
 .website .site-viewport { min-height: 100vh; display: flex; flex-direction: column; }
 .website .site-viewport > main { flex: 1; min-width: 0; }
 .website .site-header { background: transparent; }
@@ -17,6 +35,8 @@
 .website .header-inner nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; }
 .website .header-inner nav a:hover { background: var(--lila, #F3F0F8); }
 .website .header-inner .nav-section { background: var(--plum, #2B1A3F); color: #fff; text-decoration: none; }
+.website .header-chat { color: #fff; background: var(--pita, #C92A52); border: 2px solid var(--pita, #C92A52); }
+.website .header-chat:hover { color: #fff; background: #A91F43; border-color: #A91F43; filter: none; }
 .website .button { min-height: var(--control-height); }
 .website .mobile-inquiry { display: none; }
 .website .footer { background: var(--plum, #2B1A3F); color: #CFC4DF; }
@@ -115,6 +135,9 @@
 .website .subheading { margin: 1.7rem 0 .6rem; }
 
 .website .buying { background: var(--plum, #2B1A3F); color: #fff; border: 0; border-radius: 32px; margin-inline: var(--gutter, 1.25rem); }
+.website .buying .eyebrow { color: #DCD2EA; }
+.website .contact { background: var(--plum, #2B1A3F); }
+.website .contact .eyebrow { color: #DCD2EA; }
 .funding-band { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: var(--gap); align-items: center; padding-block: clamp(2rem,5vw,4.7rem); }
 .funding-band .actions { margin-top: .85rem; }
 .website .home-offers { padding-bottom: 0; }
