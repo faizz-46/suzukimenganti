@@ -22,7 +22,6 @@ const related = model.relatedArticles;
 const image = model.hero;
 const description = model.summary ?? model.tagline ?? '';
 const schema = model.status === 'published' ? [jsonLdForModel(model, seo)] : [];
-const variantName = new Map(model.variants.map(variant => [variant.code, variant.name]));
 const coloursFor = (code: string) => model.colours.filter(colour => !colour.variantCodes.length || colour.variantCodes.includes(code));
 const hex = (value: string | null) => value && /^#[0-9a-f]{3,8}$/i.test(value) ? value : undefined;
 const swatch = (colour: Colour) => {
@@ -38,13 +37,20 @@ const perVariantColumns = (rows: { perVariant?: Record<string, string> }[]) => r
 ---
 <Layout title={model.seoTitle ?? subject} description={model.metaDescription ?? (description + ' Lihat informasi model, harga OTR, dan pilihan konsultasi.')} path={vehiclePath(model.slug)} schema={schema} crumbs={[{label:'Mobil',path:'/mobil/'},{label:model.name}]} image={image?.rights === 'approved' ? image.src : undefined}>
   <header class="shell vehicle-detail">
-    <div><p class="eyebrow">{model.category.name}</p><h1>{subject}</h1>{model.tagline && <p class="lede">{model.tagline}</p>}{model.summary && model.summary !== model.tagline && <p class="lede">{model.summary}</p>}
-      {preview && model.status !== 'published' && <p class="review-note">Referensi model untuk tinjauan. Ketersediaan dan data lokal menunggu konfirmasi.</p>}
-      <div class="actions"><Inquiry intent="model" message={model.inquiry} subject={subject}>Tanya {model.name}</Inquiry><Inquiry intent="test-drive" subject={subject} class="button secondary">Tanya test drive</Inquiry></div>
-    </div>
+    {model.startingPrice && (
+      <p class="tag"><small>Mulai</small><strong>{idr(model.startingPrice.idr)}</strong><span class="area">OTR {model.startingPrice.region}, {dateLabel(model.startingPrice.effective)}</span></p>
+    )}
     {image
       ? <div class="product-shot"><Picture image={image} eager sizes="(max-width: 640px) 100vw, 50vw" /></div>
       : <div class="product-shot model-placeholder" role="img" aria-label={`${subject}, ${model.category.name}`}><strong>{model.name}</strong><span>{model.category.name}</span></div>}
+    <div>
+      <p class="eyebrow">{model.category.name}</p>
+      <h1>{model.name}</h1>
+      {model.tagline && <p class="lede">{model.tagline}</p>}
+      {model.summary && model.summary !== model.tagline && <p class="lede">{model.summary}</p>}
+      {preview && model.status !== 'published' && <p class="review-note">Referensi model untuk tinjauan. Ketersediaan dan data lokal menunggu konfirmasi.</p>}
+      <div class="actions"><Inquiry intent="model" message={model.inquiry} subject={subject}>Tanya {model.name}</Inquiry><Inquiry intent="test-drive" subject={subject} class="button secondary">Tanya test drive</Inquiry></div>
+    </div>
   </header>
 
   {(model.overview || model.source || model.brochure) && <section class="shell section rule"><p class="eyebrow">Tentang model</p><h2>Kenali {model.name}.</h2>{model.overview && <p class="readable">{model.overview}</p>}
@@ -69,12 +75,40 @@ const perVariantColumns = (rows: { perVariant?: Record<string, string> }[]) => r
 
   {(model.variants.length > 0 || model.colours.length > 0) && <section class="shell section rule" id="tipe"><p class="eyebrow">Pilih Tipe</p><h2>Bandingkan tipe dan warna</h2>
     {model.availability && <p class="muted">{model.availability}</p>}
-    {model.variants.length > 0 && <div class="table-frame"><table><caption class="sr-only">Perbandingan tipe {subject}</caption><thead><tr><th scope="col">Tipe</th><th scope="col">Transmisi</th><th scope="col">Warna</th><th scope="col">Perlengkapan</th></tr></thead><tbody>
-      {model.variants.map(variant => <tr><th scope="row">{variant.name}<small>{variant.tone === 'two' ? 'Two Tone' : 'Single Tone'}</small></th><td>{variant.transmission}</td>
-        <td>{coloursFor(variant.code).length ? <ul class="swatches">{coloursFor(variant.code).map(colour => <li><span class="swatch" style={swatch(colour)} title={colour.name}></span><span class="sr-only">{colour.name}</span></li>)}</ul> : '–'}</td>
-        <td>{variant.features.map(fact => `${fact.label}: ${fact.value}`).join(', ') || 'Tanyakan perlengkapan tipe ini'}</td></tr>)}
-    </tbody></table></div>}
-    {model.colours.length > 0 && <><h3 class="subheading">Warna</h3><ul class="plain-list colour-list">{model.colours.map(colour => <li><span class="swatch" style={swatch(colour)} aria-hidden="true"></span>{colour.name}{colour.variantCodes.length > 0 && <small> · {colour.variantCodes.map(code => variantName.get(code) ?? code).join(', ')}</small>}</li>)}</ul></>}
+    {model.variants.length > 0 && (
+      <fieldset class="tipe-switch">
+        <legend>Tipe {model.name}</legend>
+        {model.variants.map((variant, i) => {
+          const id = `tipe-${variant.code}`;
+          const price = priceRows.find(p => p.variantId === variant.id || p.variantCode === variant.code);
+          const colours = coloursFor(variant.code);
+          return (
+            <>
+              <input type="radio" name="tipe" id={id} value={variant.code} checked={i === 0} />
+              <label for={id}>{variant.name}</label>
+              <div class="tipe-panel">
+                <div>
+                  <h3>{variant.name}</h3>
+                  <dl class="fact-list">
+                    <div><dt>Transmisi</dt><dd>{variant.transmission}</dd></div>
+                    <div><dt>Tone</dt><dd>{variant.tone === 'two' ? 'Two Tone' : 'Single Tone'}</dd></div>
+                    {price && <div><dt>Harga OTR</dt><dd>{idr(price.idr)} · {price.region}</dd></div>}
+                    {variant.features.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+                  </dl>
+                </div>
+                <div>
+                  <p class="eyebrow">Warna tersedia</p>
+                  {colours.length
+                    ? <ul class="plain-list colour-list">{colours.map(colour => <li><span class="swatch" style={swatch(colour)} aria-hidden="true"></span>{colour.name}</li>)}</ul>
+                    : <p class="muted">Warna untuk tipe ini sedang disiapkan.</p>}
+                </div>
+              </div>
+            </>
+          );
+        })}
+      </fieldset>
+    )}
+    {model.variants.length === 0 && model.colours.length > 0 && <ul class="plain-list colour-list">{model.colours.map(colour => <li><span class="swatch" style={swatch(colour)} aria-hidden="true"></span>{colour.name}</li>)}</ul>}
   </section>}
 
   <section class="shell section rule" id="spesifikasi"><p class="eyebrow">Informasi kendaraan</p><h2>Spesifikasi</h2>

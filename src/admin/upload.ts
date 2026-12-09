@@ -85,13 +85,20 @@ async function onFileChosen(field: HTMLElement, input: HTMLInputElement) {
   const file = input.files?.[0];
   message(field, '');
   if (!file) return;
+  const previous = field.dataset.objectUrl;
+  if (previous) {
+    URL.revokeObjectURL(previous);
+    delete field.dataset.objectUrl;
+  }
   try {
     if (field.dataset.kind === 'pdf') {
       checkPdf(file);
     } else {
       const bitmap = await decodeImage(file);
       bitmap.close();
-      setPreview(field, URL.createObjectURL(file), 'image');
+      const objectUrl = URL.createObjectURL(file);
+      field.dataset.objectUrl = objectUrl;
+      setPreview(field, objectUrl, 'image');
     }
   } catch (e) {
     setPreview(field, null, 'image');

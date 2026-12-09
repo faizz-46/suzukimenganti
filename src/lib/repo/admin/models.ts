@@ -9,7 +9,7 @@ import { categories, colours, media, modelFeatures, modelMedia, models, prices, 
 import { assertFresh } from '../../forms';
 import { bumpContentVersion } from '../public';
 import {
-  checkbox, httpUrl, intField, optDate, optHexColour, hexColour, optId, optText, reqId, rowsField, slugField, slugify,
+  checkbox, httpUrl, intField, isUniqueConstraint, optDate, optHexColour, hexColour, optId, optText, reqId, rowsField, slugField, slugify,
   statusField, stringList, text, nextTimestamp, SLUG_RE, SLUG_MESSAGE, SLUG_TAKEN, ValidationError, type Status,
 } from './common';
 import { checkMedia, commitGuarded, MEDIA_MISSING, redirectStatements, toStmt, type Query } from './guarded';
@@ -282,7 +282,10 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
   if (current) {
     const modelId = current.id;
     const follow: Query[] = [];
-    if (slug !== undefined && slug !== current.slug) follow.push(...slugRedirects(current.slug, slug, current.status === 'published'));
+    if (slug !== undefined && slug !== current.slug) {
+      const stillPublic = (fields.status ?? current.status) === 'published';
+      follow.push(...slugRedirects(current.slug, slug, stillPublic));
+    }
     if (gallery) {
       follow.push(db.delete(modelMedia).where(eq(modelMedia.modelId, modelId)));
       for (const g of gallery) follow.push(db.insert(modelMedia).values({ modelId, mediaId: g.mediaId, kind: g.kind, caption: g.caption, sort: g.sort }));
@@ -293,12 +296,17 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
     await bumpContentVersion();
     return { id: modelId, updatedAt: next };
   }
-  const [inserted] = await db.batch([
-    db.insert(models).values({ status: 'draft', ...values } as typeof models.$inferInsert).returning({ id: models.id }),
-    ...slugRedirects(null, slug!, false),
-  ] as [any, ...any[]]);
-  await bumpContentVersion();
-  return { id: (inserted as { id: number }[])[0].id, updatedAt: next };
+  try {
+    const [inserted] = await db.batch([
+      db.insert(models).values({ status: 'draft', ...values } as typeof models.$inferInsert).returning({ id: models.id }),
+      ...slugRedirects(null, slug!, false),
+    ] as [any, ...any[]]);
+    await bumpContentVersion();
+    return { id: (inserted as { id: number }[])[0].id, updatedAt: next };
+  } catch (e) {
+    if (isUniqueConstraint(e)) throw new ValidationError({ slug: SLUG_TAKEN });
+    throw e;
+  }
 }
 
 async function variantBlock(variantId: number, modelId: number, code: string): Promise<string | null> {

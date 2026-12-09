@@ -60,9 +60,9 @@ test('write and publish an article with the editor, see it with its table of con
     const res = await anonymous.get(`/artikel/${slug}/`);
     expect(res.status()).toBe(200);
     const html = await res.text();
-    expect(html).toContain('<h2 id="langkah-pertama">Langkah pertama</h2>');
+    expect(html).toContain('<h2 id="bagian-langkah-pertama">Langkah pertama</h2>');
     expect(html).toContain('<p>Datang ke dealer &lt;bawa KTP&gt;.</p>');
-    expect(html).toContain('href="#langkah-pertama"');
+    expect(html).toContain('href="#bagian-langkah-pertama"');
     const list = await anonymous.get('/artikel/');
     expect(await list.text()).toContain(`/artikel/${slug}/`);
   });
@@ -81,7 +81,7 @@ test('write and publish an article with the editor, see it with its table of con
 
   await page.goto(`/artikel/${slug}/`);
   await page.getByRole('navigation', { name: 'Daftar isi' }).getByRole('link', { name: 'Langkah pertama' }).click();
-  await expect(page).toHaveURL(/#langkah-pertama$/);
+  await expect(page).toHaveURL(/#bagian-langkah-pertama$/);
   await anonymous.dispose();
 });
 
@@ -100,7 +100,7 @@ test('without JavaScript the editor shows a notice and saving keeps the body', a
   const anonymous = await playwright.request.newContext({ baseURL: BASE });
   const html = await (await anonymous.get(`/artikel/${slug}/`)).text();
   expect(html).toContain('Uji Artikel Tanpa JS');
-  expect(html).toContain('<h2 id="langkah-pertama">Langkah pertama</h2>');
+  expect(html).toContain('<h2 id="bagian-langkah-pertama">Langkah pertama</h2>');
   await anonymous.dispose();
   await context.close();
 });

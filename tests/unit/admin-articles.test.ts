@@ -39,7 +39,7 @@ describe('saveArticle', () => {
     const row = await first<{ slug: string; status: string; body_html: string; body_json: string; updated_at: string }>(
       'SELECT slug, status, body_html, body_json, updated_at FROM articles WHERE id = ?', r.id);
     expect(row).toMatchObject({ slug: 'panduan-servis', status: 'draft', updated_at: r.updatedAt });
-    expect(row!.body_html).toBe('<h2 id="langkah-pertama">Langkah pertama</h2><p>&lt;b&gt;Halo&lt;/b&gt;</p>');
+    expect(row!.body_html).toBe('<h2 id="bagian-langkah-pertama">Langkah pertama</h2><p>&lt;b&gt;Halo&lt;/b&gt;</p>');
     expect(JSON.parse(row!.body_json)).toEqual(body);
   });
 
@@ -59,7 +59,7 @@ describe('saveArticle', () => {
     expect(await getArticle('panduan-servis', { today: TODAY, preview: false })).toBeNull();
     expect(await slugs(TOMORROW)).toContain('panduan-servis');
     const page = await getArticle('panduan-servis', { today: TOMORROW, preview: false });
-    expect(page?.toc).toEqual([{ id: 'langkah-pertama', text: 'Langkah pertama', level: 2 }]);
+    expect(page?.toc).toEqual([{ id: 'bagian-langkah-pertama', text: 'Langkah pertama', level: 2 }]);
   });
 
   it('labels a future published article "Terjadwal" in the admin list', async () => {

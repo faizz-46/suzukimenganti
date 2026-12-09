@@ -64,7 +64,8 @@ function plainText(n: JSONContent, depth = 0): string {
 type Ctx = { used: Set<string>; next: Map<string, number>; toc: TocItem[]; images: number[]; opts: RenderOptions };
 
 function uniqueId(ctx: Ctx, text: string): string {
-  const base = headingSlug(text);
+  // Prefix avoids colliding with page landmarks like `toc-title`, `keselamatan`, `tipe`.
+  const base = `bagian-${headingSlug(text)}`;
   let id = base;
   // Resume from the last suffix used for this base, so many equal headings stay linear.
   let n = ctx.next.get(base) ?? 2;

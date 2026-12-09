@@ -3,8 +3,8 @@ import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import AdminLayout from '../../components/admin/AdminLayout.astro';
 import { DUMMY_PASSWORD, verifyPassword } from '../../lib/auth/password';
-import { createSession, sessionCookie } from '../../lib/auth/session';
-import { clearFailures, reserveAttempt } from '../../lib/auth/limits';
+import { createSession, destroySession, sessionCookie, sessionToken } from '../../lib/auth/session';
+import { clearFailures, pruneAuthState, reserveAttempt } from '../../lib/auth/limits';
 import { parseForm, safeRedirect } from '../../lib/forms';
 
 const WRONG = 'Email atau kata sandi salah.';
@@ -34,7 +34,12 @@ if (Astro.request.method === 'POST') {
     const { password } = parsed.data;
     email = parsed.data.email;
     lanjut = parsed.data.lanjut ?? '';
-    const ip = Astro.request.headers.get('CF-Connecting-IP') ?? 'local';
+    const forwarded = Astro.request.headers.get('CF-Connecting-IP')
+      ?? Astro.request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+    const ip = forwarded && forwarded !== '127.0.0.1' && forwarded !== '::1'
+      ? forwarded
+      : `dev:${email}`;
+    await pruneAuthState().catch(() => undefined);
     // Reserve the attempt atomically before any password work, so parallel guesses cannot slip past the limit.
     if (!(await reserveAttempt(email, ip))) {
       error = LOCKED;
@@ -49,6 +54,9 @@ if (Astro.request.method === 'POST') {
         : (await verifyPassword(password, DUMMY_PASSWORD), false);
       if (admin && ok) {
         await clearFailures(email, ip);
+        // Drop any previous session on this browser before issuing a new one.
+        const previous = sessionToken(Astro.request);
+        if (previous) await destroySession(previous).catch(() => undefined);
         const token = await createSession(admin.id);
         return new Response(null, {
           status: 303,

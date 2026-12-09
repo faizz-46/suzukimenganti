@@ -1,0 +1,70 @@
+# Panduan admin
+
+Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/masuk/`.
+
+## Masuk dan kata sandi
+
+1. Buka `/admin/masuk/`, isi email dan kata sandi.
+2. Jika kata sandi sementara, sistem memaksa ganti di **Akun → Ganti kata sandi** sebelum menu lain.
+3. **Keluar** ada di pojok kanan bilah menu.
+4. Lupa kata sandi: minta admin lain di **Akun** menekan **Atur ulang kata sandi** (ada konfirmasi; kata sandi baru hanya tampil sekali).
+
+## Menu
+
+| Label | Isi |
+|---|---|
+| Ringkasan | Item yang perlu perhatian (draf, harga belum terverifikasi, promo hampir berakhir) |
+| Mobil | Model, tipe, warna, spesifikasi, fitur, galeri |
+| Kategori | Kategori katalog (mis. Mobil Penumpang) |
+| Media | Unggah foto/PDF, hak pakai referensi vs disetujui |
+| Harga OTR | Harga per tipe dan wilayah |
+| Artikel | Artikel + kategori artikel + SEO |
+| Promo | Kampanye dan model terkait |
+| Pengaturan | Bisnis, beranda, profil Sales Head, SEO/domain/index |
+| Akun | Daftar admin dan ganti kata sandi |
+
+## Mobil
+
+1. **Mobil →** buat atau buka model.
+2. Isi nama, slug, kategori, ringkasan, status (Draf / Tinjauan / Terbit).
+3. Tab tipe, warna, spesifikasi, fitur, dan galeri memakai data yang sama; simpan tiap formulir.
+4. **Pratinjau** membuka halaman publik dengan `?pratinjau=1` (hanya saat sudah login dan tidak wajib ganti sandi).
+5. Foto hero/galeri dipilih dari **Media**. Hanya media **disetujui** yang tampil untuk pengunjung tanpa pratinjau.
+
+## Media
+
+1. Unggah JPEG/PNG/WebP (diperkecil ke WebP di peramban) atau PDF brosur.
+2. Isi teks alternatif. Pilih hak: **referensi** (hanya admin/pratinjau) atau **disetujui** (publik).
+3. Jangan menandai disetujui tanpa izin foto dan identitas.
+
+## Harga OTR
+
+1. Pilih model di **Harga OTR**.
+2. Tambah baris: tipe, wilayah, nominal IDR, tanggal berlaku, status **Draf** atau **Terverifikasi**.
+3. Harga terverifikasi yang bentrok periode ditolak.
+4. Publik hanya melihat harga terverifikasi yang berlaku (WIB).
+
+## Artikel
+
+1. Tulis judul, ringkasan, isi (editor kaya teks), kategori, tanggal terbit.
+2. Panel SEO: judul dan deskripsi meta.
+3. Tautkan model terkait bila relevan.
+4. Pratinjau sebelum **Terbit**.
+
+## Promo
+
+1. Buat promo, masa berlaku, artwork, model terkait, status.
+2. Pratinjau lalu terbitkan saat klaim sudah diverifikasi.
+
+## Pengaturan
+
+- **Bisnis:** nama tampilan, alamat, jam, WhatsApp, branding.
+- **Beranda:** headline, CTA, foto hero desktop/mobile, model unggulan.
+- **Profil:** Sales Head (nama, jabatan, foto, pengantar).
+- **SEO:** domain kanonik dan sakelar indeks. Jangan menyalakan indeks sebelum konten siap.
+
+## Pratinjau dan terbit
+
+- Pratinjau menampilkan draf dan foto referensi; pengunjung biasa tidak melihatnya.
+- Status **Terbit** + tanggal yang sudah lewat (untuk artikel) membuat konten publik.
+- Setelah mengubah konten publik, cache tepi diperbarui lewat versi konten otomatis.

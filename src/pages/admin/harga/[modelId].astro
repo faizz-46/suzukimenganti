@@ -50,7 +50,7 @@ if (Astro.request.method === 'POST') {
         else throw e;
       }
     } else if (action === 'hapus' && id) {
-      await deletePrice(id, submittedAt);
+      await deletePrice(id, submittedAt, modelId);
       return Astro.redirect(`${base}?dihapus=1`, 303);
     } else {
       showForm = true; formId = id;

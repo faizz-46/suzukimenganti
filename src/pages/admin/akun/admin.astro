@@ -9,12 +9,22 @@ const me = Astro.locals.admin!;
 let reset: { name: string; email: string; password: string } | null = null;
 let alert = '';
 
+let pending: { id: number; name: string; email: string } | null = null;
+
 if (Astro.request.method === 'POST') {
   const raw = await readNestedForm(Astro.request);
   const target = Number(raw?.adminId);
+  const confirmed = raw?.confirm === '1';
   try {
     if (!Number.isInteger(target) || target <= 0) throw new ValidationError({ _form: 'Akun tidak ditemukan.' });
-    reset = await resetAdminPassword(target, me.id);
+    if (!confirmed) {
+      const list = await listAdmins();
+      const row = list.find(a => a.id === target);
+      if (!row || row.id === me.id) throw new ValidationError({ _form: 'Akun tidak ditemukan.' });
+      pending = { id: row.id, name: row.name, email: row.email };
+    } else {
+      reset = await resetAdminPassword(target, me.id);
+    }
   } catch (e) {
     if (!(e instanceof ValidationError)) throw e;
     alert = e.message;
@@ -31,6 +41,18 @@ const changed = Astro.url.searchParams.get('sandi') === 'diganti';
   </div>
   {changed && <p class="ok" role="status">Kata sandi Anda sudah diganti.</p>}
   {alert && <p class="alert" role="alert">{alert}</p>}
+  {pending && (
+    <div class="card" role="alertdialog" aria-labelledby="reset-confirm-title">
+      <p id="reset-confirm-title">Atur ulang kata sandi untuk <strong>{pending.name}</strong> ({pending.email})?</p>
+      <p class="muted">Kata sandi sementara diganti dan harus diganti lagi saat masuk berikutnya.</p>
+      <form method="post" class="actions">
+        <input type="hidden" name="adminId" value={pending.id} />
+        <input type="hidden" name="confirm" value="1" />
+        <button type="submit">Ya, atur ulang</button>
+        <a class="button secondary" href="/admin/akun/admin/">Batal</a>
+      </form>
+    </div>
+  )}
   {reset && (
     <div class="card" role="status">
       <p>Kata sandi baru untuk <strong>{reset.name}</strong> ({reset.email}). Kata sandi ini hanya ditampilkan sekali. Sampaikan secara langsung; admin tersebut harus menggantinya saat masuk.</p>

@@ -12,7 +12,7 @@ export function validateAdmins(list) {
   const out = list.map((a) => {
     const name = typeof a?.name === 'string' ? a.name.trim() : '';
     const email = typeof a?.email === 'string' ? a.email.trim().toLowerCase() : '';
-    if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error(ADMIN_FIELD_ERROR);
+    if (!name || name.length > 80 || /[\u0000-\u001f\u007f]/.test(name) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error(ADMIN_FIELD_ERROR);
     return { name, email };
   });
   if (new Set(out.map((a) => a.email)).size !== out.length) throw new Error(ADMIN_DUPLICATE_ERROR);

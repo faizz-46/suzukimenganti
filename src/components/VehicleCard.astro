@@ -7,16 +7,23 @@ import Inquiry from './Inquiry.astro';
 
 const { vehicle } = Astro.props as { vehicle: ModelCard };
 const price = vehicle.startingPrice;
+const path = href(vehiclePath(vehicle.slug));
 ---
 <article class="vehicle">
-  {vehicle.hero && <a class="vehicle-image" href={href(vehiclePath(vehicle.slug))} aria-label={`Lihat Suzuki ${vehicle.name}`}><Picture image={vehicle.hero} sizes="(max-width: 640px) 100vw, 33vw" /></a>}
+  {price && (
+    <p class="tag" aria-label={`Mulai ${idr(price.idr)} OTR ${price.region}`}>
+      <small>Mulai</small>
+      <strong>{idr(price.idr)}</strong>
+      <span class="area">OTR {price.region}, {dateLabel(price.effective)}</span>
+    </p>
+  )}
+  {vehicle.hero && <a class="vehicle-image" href={path} aria-label={`Lihat Suzuki ${vehicle.name}`}><Picture image={vehicle.hero} sizes="(max-width: 640px) 100vw, 33vw" /></a>}
   <div class="vehicle-copy">
     <p class="eyebrow">{vehicle.category.name}</p>
-    <h3><a href={href(vehiclePath(vehicle.slug))}>{vehicle.name}</a></h3>
+    <h3><a href={path}>{vehicle.name}</a></h3>
     {vehicle.summary && <p>{vehicle.summary}</p>}
-    {price && <p class="card-price">Mulai {idr(price.idr)} <small>OTR {price.region} · {dateLabel(price.effective)}</small></p>}
     <div class="card-actions">
-      <a class="text-link" href={href(vehiclePath(vehicle.slug))}>Lihat detail<span class="sr-only"> {vehicle.name}</span></a>
+      <a class="text-link" href={path}>Lihat {vehicle.name}</a>
       <Inquiry intent="model" message={vehicle.inquiry} subject={`Suzuki ${vehicle.name}`} class="button secondary">Tanya {vehicle.name}</Inquiry>
     </div>
   </div>

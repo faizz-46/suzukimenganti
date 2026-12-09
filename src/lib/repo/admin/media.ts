@@ -121,7 +121,8 @@ async function createWithObjects(
   const stored: string[] = [];
   try {
     for (const o of objects(id)) {
-      await env.MEDIA.put(`${key}${o.name}`, await o.body.arrayBuffer(), { httpMetadata: { contentType: o.type } });
+      // Stream the blob into R2 instead of buffering the whole file in Worker memory.
+      await env.MEDIA.put(`${key}${o.name}`, o.body.stream(), { httpMetadata: { contentType: o.type } });
       stored.push(`${key}${o.name}`);
     }
     await db.update(media).set({ key }).where(eq(media.id, id));
@@ -144,10 +145,15 @@ export async function createImage(form: FormData): Promise<ImageUploadResult> {
   if (!alt) throw new ValidationError({ alt: MSG.altRequired });
   const width = positiveInt(form.get('width'));
   const height = positiveInt(form.get('height'));
-  const blobs = IMAGE_WIDTHS.flatMap((w) => {
+  // Prefer the standard widths; for photos narrower than 480 px accept a single `w{ownWidth}` field.
+  let blobs = IMAGE_WIDTHS.flatMap((w) => {
     const v = form.get(`w${w}`);
     return isBlob(v) ? [{ w, blob: v }] : [];
   });
+  if (!blobs.length && width && width < IMAGE_WIDTHS[0]) {
+    const v = form.get(`w${width}`);
+    if (isBlob(v)) blobs = [{ w: width, blob: v }];
+  }
   if (!width || !height || !blobs.length || blobs[blobs.length - 1].w !== width) throw new ValidationError({ _form: MSG.variants });
   for (const { blob } of blobs) {
     if (blob.size === 0 || blob.size > MAX_VARIANT_BYTES || !(await isWebp(blob))) throw new ValidationError({ _form: MSG.variants });

@@ -15,6 +15,9 @@ const unauthorized = () => json(401, { error: 'Sesi berakhir. Silakan masuk lagi
 
 export const POST: APIRoute = async ({ request, locals }) => {
   if (!locals.admin) return unauthorized();
+  // Refuse oversized bodies before parsing multipart (each WebP variant ≤ 5 MB; PDF ≤ 20 MB + fields).
+  const declared = Number(request.headers.get('Content-Length') ?? 0);
+  if (declared > 25 * 1024 * 1024) return json(413, { error: MSG.uploadFailed, errors: { _form: MSG.uploadFailed } });
   let form: FormData;
   try {
     form = await request.formData();

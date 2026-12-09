@@ -34,8 +34,9 @@ export async function verifyPassword(password: string, stored: StoredPassword): 
   } catch {
     return false;
   }
-  const iterations = Math.min(stored.iterations, PBKDF2_ITERATIONS);
-  const actual = await derive(password, salt, iterations);
+  const iterations = Number(stored.iterations);
+  if (!Number.isFinite(iterations) || iterations < 1) return false;
+  const actual = await derive(password, salt, Math.min(iterations, PBKDF2_ITERATIONS));
   let diff = actual.length ^ expected.length;
   for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ (expected[i] ?? 0);
   return diff === 0;

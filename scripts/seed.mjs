@@ -50,6 +50,7 @@ const collectSrc = (o, out = new Set()) => {
   if (Array.isArray(o)) o.forEach((x) => collectSrc(x, out));
   else if (o && typeof o === 'object') {
     if (typeof o.src === 'string' && o.src.startsWith('/media/')) out.add(o.src);
+    if (typeof o.mobileSrc === 'string' && o.mobileSrc.startsWith('/media/')) out.add(o.mobileSrc);
     Object.values(o).forEach((x) => collectSrc(x, out));
   }
   return out;

@@ -38,6 +38,8 @@ export async function serveMedia(key: string, { admin = false }: { admin?: boole
   headers.set('Cache-Control', row.rights === 'approved' ? MEDIA_CACHE_CONTROL : PRIVATE_CACHE_CONTROL);
   headers.set('ETag', object.httpEtag);
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', 'sandbox');
   if (pdf) headers.set('Content-Disposition', 'inline');
+  // Approved media uses immutable Cache-Control so the edge/CDN can store it; reference stays private.
   return new Response(object.body, { headers });
 }

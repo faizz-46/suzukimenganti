@@ -18,7 +18,7 @@ const rows = [...prices, ...placeholders];
 const options = (column: 'model' | 'transmission' | 'region') => [...new Set(rows.map(row => row[column]).filter(Boolean))].sort((a,b) => a.localeCompare(b,'id'));
 ---
 <Layout title="Daftar Harga OTR Suzuki" description="Cari daftar harga OTR Suzuki menurut model, tipe, transmisi dan wilayah registrasi." path="/harga/" crumbs={[{label:'Harga'}]}>
-  <header class="shell page-intro"><p class="eyebrow">Harga kendaraan</p><h1>Daftar harga OTR Suzuki</h1><p>Gunakan model, transmisi, dan wilayah registrasi untuk mencari harga yang sesuai.</p></header>
+  <header class="shell page-intro"><p class="eyebrow">Harga kendaraan</p><h1>Daftar harga OTR Suzuki</h1><p>Gunakan model, transmisi, dan wilayah registrasi untuk mencari harga yang sesuai.</p><p class="muted">Harga tidak mengikat, dapat berubah sewaktu-waktu.</p></header>
   <section class="shell section-page" aria-label="Daftar harga">
     {!prices.length && <p class="review-note">Daftar harga OTR terverifikasi sedang disiapkan.{preview && ' Tabel tinjauan menampilkan model dan kolom yang akan diisi.'}</p>}
     <form id="price-filters" role="search" hidden={rows.length === 0}>

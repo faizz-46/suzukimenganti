@@ -8,8 +8,16 @@ export const PAGE_CACHE_CONTROL = `public, max-age=0, s-maxage=${EDGE_TTL}`;
 /** `/admin`, `/api` and `/media` (served with its own headers) are never page-cached. */
 export const isCacheablePath = (path: string) => !/^\/(?:admin|api|media)(?:\/|$)/.test(path);
 
+/** Allowlisted query params that change the rendered page; everything else is stripped for the cache key. */
+const CACHE_QUERY = new Set(['kategori', 'q', 'model', 'transmisi', 'wilayah']);
+
 export function cacheKey(url: string, version: number): string {
   const u = new URL(url);
+  const keep = new URLSearchParams();
+  for (const [k, v] of u.searchParams) {
+    if (CACHE_QUERY.has(k)) keep.set(k, v);
+  }
+  u.search = keep.toString();
   u.searchParams.set('__v', String(version));
   return u.href;
 }

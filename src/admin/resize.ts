@@ -40,8 +40,9 @@ function toWebp(canvas: HTMLCanvasElement): Promise<Blob> {
 export async function resizeToWebp(file: File, widths: readonly number[] = IMAGE_WIDTHS): Promise<ResizedImage[]> {
   const bitmap = await decodeImage(file);
   try {
-    const fitting = [...widths].sort((a, b) => a - b).filter((w) => w <= bitmap.width);
-    if (!fitting.length) throw new Error(MSG.imageTooSmall);
+    let fitting = [...widths].sort((a, b) => a - b).filter((w) => w <= bitmap.width);
+    // Photos narrower than the smallest preset upload as a single variant at their own width.
+    if (!fitting.length) fitting = [bitmap.width];
     const out: ResizedImage[] = [];
     for (const width of fitting) {
       const height = Math.max(1, Math.round((bitmap.height * width) / bitmap.width));

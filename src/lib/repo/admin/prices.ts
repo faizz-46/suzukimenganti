@@ -1,4 +1,4 @@
-﻿// Admin repository for OTR prices and regions. Prices carry `updated_at`, so every edit is guarded
+// Admin repository for OTR prices and regions. Prices carry `updated_at`, so every edit is guarded
 // by the submitted value (concurrent edits are rejected with the shared conflict message).
 import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
@@ -169,8 +169,10 @@ export async function savePrice(input: PriceInput, updatedAt?: string | null): P
   const db = getDb();
   const current = input.id ? await getPrice(input.id) : null;
   if (input.id && !current) throw new ValidationError({ _form: NOT_FOUND });
+  // A price id posted on another model's editor must not update that row.
+  if (current && current.modelId !== input.modelId) throw new ValidationError({ _form: NOT_FOUND });
   if (current) assertFresh(current.updatedAt, updatedAt ?? '');
-  const modelId = current ? current.modelId : input.modelId;
+  const modelId = input.modelId;
   validatePrice(input);
 
   const variant = await db.select({ id: variants.id }).from(variants)
@@ -228,9 +230,10 @@ export async function savePrice(input: PriceInput, updatedAt?: string | null): P
   return { id, updatedAt: next };
 }
 
-export async function deletePrice(id: number, updatedAt?: string | null): Promise<void> {
+export async function deletePrice(id: number, updatedAt?: string | null, modelId?: number): Promise<void> {
   const current = await getPrice(id);
   if (!current) throw new ValidationError({ _form: NOT_FOUND });
+  if (modelId != null && current.modelId !== modelId) throw new ValidationError({ _form: NOT_FOUND });
   assertFresh(current.updatedAt, updatedAt ?? '');
   const r = await getDb().delete(prices).where(and(eq(prices.id, id), eq(prices.updatedAt, current.updatedAt))).run();
   if (!r.meta.changes) throw new ConflictError();
@@ -302,8 +305,14 @@ export async function deleteRegion(id: number): Promise<void> {
   if (!(await db.select({ id: regions.id }).from(regions).where(eq(regions.id, id)).get())) {
     throw new ValidationError({ _form: 'Wilayah tidak ditemukan.' });
   }
-  const used = Number((await db.select({ n: sql<number>`COUNT(*)` }).from(prices).where(eq(prices.regionId, id)).get())?.n ?? 0);
-  if (used > 0) throw new ValidationError({ _form: REGION_IN_USE(used) });
-  await db.delete(regions).where(eq(regions.id, id)).run();
+  // Atomic: refuse if any price row references the region between the check and the delete.
+  const r = await env.DB.prepare(
+    `DELETE FROM regions WHERE id = ? AND NOT EXISTS (SELECT 1 FROM prices WHERE region_id = ?)`,
+  ).bind(id, id).run();
+  if (!r.meta.changes) {
+    const used = Number((await db.select({ n: sql<number>`COUNT(*)` }).from(prices).where(eq(prices.regionId, id)).get())?.n ?? 0);
+    if (used > 0) throw new ValidationError({ _form: REGION_IN_USE(used) });
+    throw new ValidationError({ _form: 'Wilayah tidak ditemukan.' });
+  }
   await bumpContentVersion();
 }

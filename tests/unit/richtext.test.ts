@@ -35,21 +35,21 @@ describe('renderRichText', () => {
 
   it('renders an H1 node as <h2 with an id, clamps H6 to H4', () => {
     const html = renderRichText(doc(h(1, 'Judul Utama'), h(6, 'Kecil')));
-    expect(html).toContain('<h2 id="judul-utama">Judul Utama</h2>');
-    expect(html).toContain('<h4 id="kecil">Kecil</h4>');
+    expect(html).toContain('<h2 id="bagian-judul-utama">Judul Utama</h2>');
+    expect(html).toContain('<h4 id="bagian-kecil">Kecil</h4>');
     expect(html).not.toContain('<h1');
   });
 
   it('gives duplicate headings unique ids', () => {
     const html = renderRichText(doc(h(2, 'Harga'), h(2, 'Harga'), h(3, '')));
-    expect(html).toContain('id="harga"');
-    expect(html).toContain('id="harga-2"');
-    expect(html).toContain('id="bagian"');
+    expect(html).toContain('id="bagian-harga"');
+    expect(html).toContain('id="bagian-harga-2"');
+    expect(html).toContain('id="bagian-bagian"');
   });
 
   it('keeps heading ids unique and linear for many equal headings', () => {
     const html = renderRichText(doc(h(2, 'A'), h(2, 'A-2'), h(2, 'A'), h(2, 'A')));
-    expect([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1])).toEqual(['a', 'a-2', 'a-3', 'a-4']);
+    expect([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1])).toEqual(['bagian-a', 'bagian-a-2', 'bagian-a-3', 'bagian-a-4']);
     const many = doc(...Array.from({ length: 5000 }, () => h(2, 'a')));
     const t0 = Date.now();
     const toc = extractToc(many);
@@ -128,9 +128,9 @@ describe('extractToc', () => {
   it('returns H2/H3 only, with the ids used in the HTML', () => {
     const d = doc(h(1, 'Satu'), p(t('x')), h(3, 'Dua'), h(4, 'Tiga'), h(2, 'Satu'));
     expect(extractToc(d)).toEqual([
-      { id: 'satu', text: 'Satu', level: 2 },
-      { id: 'dua', text: 'Dua', level: 3 },
-      { id: 'satu-2', text: 'Satu', level: 2 },
+      { id: 'bagian-satu', text: 'Satu', level: 2 },
+      { id: 'bagian-dua', text: 'Dua', level: 3 },
+      { id: 'bagian-satu-2', text: 'Satu', level: 2 },
     ]);
     const html = renderRichText(d);
     for (const item of extractToc(d)) expect(html).toContain(`id="${item.id}"`);

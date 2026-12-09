@@ -46,8 +46,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } else {
     locals.admin = undefined;
   }
-  // Preview (drafts, reference images) only for a logged-in admin who asks for it with ?pratinjau=1.
-  locals.preview = !!locals.admin && url.searchParams.get('pratinjau') === '1';
+  // Preview (drafts, reference images) only for a logged-in admin who asks for it with ?pratinjau=1,
+  // and never while a password change is still required.
+  locals.preview = !!locals.admin && !locals.admin.mustChangePassword && url.searchParams.get('pratinjau') === '1';
 
   const guard = adminGuard(url, locals.admin);
   let response: Response;
@@ -62,8 +63,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   const out = new Response(response.body, response);
-  if (session?.renewed) out.headers.append('Set-Cookie', sessionCookie(token!));
-  else if (token && !session) out.headers.append('Set-Cookie', sessionCookie(''));
+  // Do not append Set-Cookie when the handler already set one (login / logout / password change).
+  if (!response.headers.has('Set-Cookie')) {
+    if (session?.renewed) out.headers.append('Set-Cookie', sessionCookie(token!));
+    else if (token && !session) out.headers.append('Set-Cookie', sessionCookie(''));
+  }
   // Admin pages, API answers and pages rendered for a logged-in admin must never be stored by a shared cache.
   // (/media sets its own headers: immutable for approved files, private for reference files.)
   const personal = (locals.admin || locals.preview) && !path.startsWith('/media/');

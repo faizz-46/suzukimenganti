@@ -7,7 +7,7 @@ export const WEBP_QUALITY = 0.82;
 export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 /** A resized WebP is far smaller than this; anything bigger is not one of our variants. */
-export const MAX_VARIANT_BYTES = 15 * 1024 * 1024;
+export const MAX_VARIANT_BYTES = 5 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 export const MSG = {

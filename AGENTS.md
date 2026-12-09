@@ -2,31 +2,31 @@
 
 ## Scope and approval
 
-- Phase 01 is approved with refinements. Phase 02 covers three local homepage prototypes. Option A is selected. Phase 03 is approved for private design refinement. Preserve the approved Phase 02 Option A at `/concepts/a/`. Phase 04 is approved for a full private website. Phase 05 local CMS development is approved. Phase 06 and public deployment require separate approval.
-- Purchase, public deployment, account connection and paid services require explicit owner approval. Local research and free documentation do not authorize connecting an account.
-- Public site copy, navigation, metadata and owner-facing content labels should use clear Indonesian. Use IDR and Indonesian number formatting. Use WIB (Asia/Jakarta) for published dealership hours, offer deadlines and local appointments. Use explicit offsets when scheduling content.
+- Phase 01 is approved with refinements. Phase 02 covers three local homepage prototypes. Option A is selected and preserved at `/concepts/a/`. Phase 03–05 are approved. Phase 06 Cloudflare deployment via Workers + GitHub Actions is approved; **public indexing** still needs the owner's switch after content verification.
+- Purchase, account connection and paid services outside the approved Cloudflare path require explicit owner approval.
+- Public site copy, navigation, metadata and owner-facing content labels should use clear Indonesian. Use IDR and Indonesian number formatting. Use WIB (Asia/Jakarta) for published dealership hours, offer deadlines and local appointments.
 - Use Suzuki | Buana Indomobil Trada as the approved design identity. Obtain authorization for public use. Verify the sales representative, title, branch identity, brand usage and applicant permissions before publishing. Never infer affiliation from a reference website.
-- Mark unresolved values `[UNVERIFIED — …]` or `[PLACEHOLDER — …]` in planning material. Exclude unresolved claims, prices, promotions, testimonials, phone numbers and imagery from public output. Keep source and permission records in private project materials.
-- Respect the two references as research. Create original copy, layouts and assets. Use authorized vehicle photos, real location imagery and consented portraits.
+- Mark unresolved values `[UNVERIFIED — …]` or `[PLACEHOLDER — …]` in planning material. Exclude unresolved claims, prices, promotions, testimonials, phone numbers and imagery from public output.
+- Design direction for the public site: **Serah Terima** (C). Respect research references; create original copy, layouts and assets.
 
 ## Approved architecture and responsibilities
 
-- Astro, Tailwind CSS, local Keystatic, Git and proposed static Cloudflare Pages hosting. Use dedicated model pages, brand-led homepage SEO and individual WhatsApp links once verified. Use verified geography where it helps with visits, coverage or pricing.
-- The owner edits and publishes content. The Sales Head handles WhatsApp Business inquiries. Keystatic runs locally in Phase 05. Keep editor routes and write APIs out of static output and shared previews.
+- **Astro**, **Tailwind CSS**, **Cloudflare Workers**, **D1**, **R2**, **Git**, deploy via **GitHub Actions** (`wrangler deploy`). Custom admin replaces Keystatic.
+- Dedicated model pages, brand-led homepage SEO, WhatsApp links once verified. Verified geography where it helps.
+- The owner edits and publishes in `/admin/`. The Sales Head handles WhatsApp Business inquiries. Keep admin routes and write APIs out of shared public caches; never index admin or draft previews.
 
-## Implementation standards for later phases
+## Implementation standards
 
-- Keep public HTML pre-rendered and usable with JavaScript disabled. Prefer native controls, semantic landmarks, visible focus and a clear WhatsApp link. Limit JavaScript to interactions with a clear purpose.
-- Maintain one source of truth for model specifications, price rows and promotions. Validate references, status, effective dates and claims at build time. Format confirmed prices in rupiah and show the OTR area and effective date.
-- Protect drafts, CMS routes and previews. Keep credentials outside Git, scope future integrations to the relevant repository and prevent production indexing of previews.
-- Fit photos to their purpose with responsive variants, reserved dimensions and readable text at mobile widths. Verify named WCAG 2.2 AA criteria and mobile performance on key templates.
+- Keep public HTML pre-rendered and usable with JavaScript disabled. Prefer native controls, semantic landmarks, visible focus and a clear WhatsApp link.
+- One source of truth in D1 for model specifications, price rows and promotions. Format confirmed prices in rupiah with OTR area and effective date.
+- Protect drafts, CMS routes and previews. Keep credentials outside Git (`.env`, `.secrets/`).
+- Fit photos with responsive variants, reserved dimensions and readable text at mobile widths. Target WCAG 2.2 AA on key templates.
 - Update the roadmap when an approved decision changes scope, architecture or launch criteria.
 
-## Planning documents
+## Planning and ops docs
 
-- [Project brief](PROJECT_BRIEF.md) — objectives, sitemap, architecture and publishing.
-- [Competitor analysis](COMPETITOR_ANALYSIS.md) — reference evidence and conversion patterns.
-- [SEO strategy](SEO_STRATEGY.md) — local targeting, editorial backlog and technical checks.
-- [Design directions](DESIGN_DIRECTIONS.md) — options for owner review.
-- [Development roadmap](DEVELOPMENT_ROADMAP.md) — environment, gates, costs and risks.
-- [Asset requirements](ASSET_REQUIREMENTS.md) — source, ownership, and verification requirements.
+- [Setup Cloudflare](docs/SETUP_CLOUDFLARE.md)
+- [Admin guide](docs/ADMIN_GUIDE.md)
+- [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+- [Remaining work](docs/REMAINING_WORK.md)
+- [Project brief](PROJECT_BRIEF.md), [SEO strategy](SEO_STRATEGY.md), [Asset requirements](ASSET_REQUIREMENTS.md) — historical planning; prefer the docs above for current ops.

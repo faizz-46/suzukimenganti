@@ -11,7 +11,7 @@ import { jakartaDay } from '../../domain';
 import { parseRichTextDoc, renderRichText, richTextImageIds, type JSONContent } from '../../richtext';
 import { bumpContentVersion } from '../public';
 import {
-  intField, isHttpUrl, nextTimestamp, optDate, optId, optText, rowsField, slugField, slugify, statusField, text,
+  intField, isHttpUrl, isUniqueConstraint, nextTimestamp, optDate, optId, optText, rowsField, slugField, slugify, statusField, text,
   SLUG_MESSAGE, SLUG_RE, SLUG_TAKEN, STATUS_LABEL, URL_MESSAGE, ValidationError, type Status,
 } from './common';
 import { checkMedia, commitGuarded, redirectStatements, toStmt, type Query } from './guarded';
@@ -242,13 +242,18 @@ export async function saveArticle(input: ArticleInput, updatedAt: string | null)
 
   // New article: the insert, the redirect cleanup and the related rows commit together.
   const newId = sql`(SELECT id FROM articles WHERE slug = ${slug!})`;
-  const [inserted] = await db.batch([
-    db.insert(articles).values({ status: 'draft', ...values } as typeof articles.$inferInsert).returning({ id: articles.id }),
-    ...redirectStatements(null, articlePath(slug!), false),
-    ...links(newId),
-  ] as unknown as [any, ...any[]]);
-  await bumpContentVersion();
-  return { id: (inserted as { id: number }[])[0].id, updatedAt: next };
+  try {
+    const [inserted] = await db.batch([
+      db.insert(articles).values({ status: 'draft', ...values } as typeof articles.$inferInsert).returning({ id: articles.id }),
+      ...redirectStatements(null, articlePath(slug!), false),
+      ...links(newId),
+    ] as unknown as [any, ...any[]]);
+    await bumpContentVersion();
+    return { id: (inserted as { id: number }[])[0].id, updatedAt: next };
+  } catch (e) {
+    if (isUniqueConstraint(e)) throw new ValidationError({ slug: SLUG_TAKEN });
+    throw e;
+  }
 }
 
 // ---------------------------------------------------------------- article categories
@@ -300,10 +305,18 @@ export async function deleteArticleCategory(id: number, updatedAt: string): Prom
   const db = getDb();
   const current = await db.select().from(articleCategories).where(eq(articleCategories.id, id)).get();
   if (!current) throw new ValidationError({ _form: 'Kategori tidak ditemukan.' });
-  const used = Number((await db.select({ n: sql<number>`COUNT(*)` }).from(articles).where(eq(articles.categoryId, id)).get())?.n ?? 0);
-  if (used > 0) throw new ValidationError({ _form: ARTICLE_CATEGORY_IN_USE(used) });
   assertFresh(current.updatedAt, updatedAt);
-  const r = await env.DB.prepare('DELETE FROM article_categories WHERE id = ? AND updated_at = ?').bind(id, current.updatedAt).run();
-  if (!r.meta.changes) throw new ConflictError();
+  // Atomic with the usage check so a concurrent article insert cannot orphan a delete.
+  const r = await env.DB.prepare(
+    `DELETE FROM article_categories WHERE id = ? AND updated_at = ?
+     AND NOT EXISTS (SELECT 1 FROM articles WHERE category_id = ?)`,
+  ).bind(id, current.updatedAt, id).run();
+  if (!r.meta.changes) {
+    const now = await db.select().from(articleCategories).where(eq(articleCategories.id, id)).get();
+    if (!now || now.updatedAt !== current.updatedAt) throw new ConflictError();
+    const used = Number((await db.select({ n: sql<number>`COUNT(*)` }).from(articles).where(eq(articles.categoryId, id)).get())?.n ?? 0);
+    if (used > 0) throw new ValidationError({ _form: ARTICLE_CATEGORY_IN_USE(used) });
+    throw new ConflictError();
+  }
   await bumpContentVersion();
 }

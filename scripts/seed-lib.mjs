@@ -225,14 +225,29 @@ export function buildSeed(input) {
     });
   }
 
-  rows.media = [...mediaBySrc.values()].map((m) => m.row);
-
   const setting = (key, value) => add('settings', { key, value });
-  if (settings.homepage) setting('homepage', settings.homepage);
+  if (settings.homepage) {
+    // Wire the homepage hero (desktop + mobile 800) so mobile picture sources are seeded.
+    const homepage = { ...settings.homepage };
+    if (homepage.desktopMediaId == null) {
+      homepage.desktopMediaId = mediaRow({
+        src: '/media/review/hero.webp', alt: homepage.caption || 'Hero', width: 1600, height: 900,
+      });
+    }
+    if (homepage.mobileMediaId == null) {
+      homepage.mobileMediaId = mediaRow({
+        src: '/media/review/hero-800.webp', alt: homepage.caption || 'Hero', width: 800, height: 1000,
+      });
+    }
+    setting('homepage', homepage);
+  }
   if (settings.seo) setting('seo', { ...settings.seo, index: false });
   if (settings.profile) setting('profile', settings.profile);
   if (settings.site) setting('business', settings.site);
   setting('content_version', 1);
+
+  // Snapshot media after homepage heroes so hero-800 is included.
+  rows.media = [...mediaBySrc.values()].map((m) => m.row);
 
   const statements = [
     ...CLEAR_TABLES.map((t) => `DELETE FROM ${t}`),

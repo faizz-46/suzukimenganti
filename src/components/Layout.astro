@@ -2,7 +2,7 @@
 import '../styles/site.css';
 import '../styles/refinement.css';
 import '../styles/website.css';
-import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+import jakarta from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
 import { settingImageVisible, siteContext } from '../lib/site';
 import { canonicalUrl } from '../lib/seo';
 import { href } from '../lib/paths';
@@ -57,7 +57,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{fullTitle}</title>
-  <link rel="preload" href={manrope} as="font" type="font/woff2" crossorigin="anonymous" />
+  <link rel="preload" href={jakarta} as="font" type="font/woff2" crossorigin="anonymous" />
   <meta name="description" content={summary} />
   <meta name="robots" content={indexable && !excluded ? 'index,follow' : 'noindex,nofollow,noarchive'} />
   {canonical && <link rel="canonical" href={canonical} />}

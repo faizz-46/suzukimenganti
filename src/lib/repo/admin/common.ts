@@ -19,6 +19,12 @@ export const SLUG_MESSAGE = 'Gunakan huruf kecil, angka dan tanda hubung.';
 export const SLUG_TAKEN = 'Slug sudah dipakai.';
 export const URL_MESSAGE = 'Gunakan alamat yang diawali http:// atau https://.';
 
+/** True when a D1/SQLite write failed because of a unique index (map to a field error, not a 500). */
+export function isUniqueConstraint(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /UNIQUE|constraint failed/i.test(msg);
+}
+
 /** "All New Ertiga GX!" → "all-new-ertiga-gx". */
 export function slugify(value: string): string {
   return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
