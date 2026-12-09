@@ -13,8 +13,9 @@ import { listMediaOptions } from '../../../lib/repo/admin/models';
 import {
   articleSchema, articleStateLabel, getArticleEditor, listArticleCategoriesAdmin, listArticleOptions, listModelOptions, saveArticle,
 } from '../../../lib/repo/admin/articles';
+import { publicOrigin } from '../../../lib/admin-host';
 import { parseRichTextDoc } from '../../../lib/richtext';
-import { getSiteSettings } from '../../../lib/repo/public';
+import { getRequestSettings, getSiteSettings } from '../../../lib/repo/public';
 
 const BLANK_SOURCES = 2;
 const SEO_TITLE_LIMIT = 60;
@@ -41,7 +42,7 @@ if (Astro.request.method === 'POST') {
     const parsed = await validate(form, articleSchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     const saved = await saveArticle({ id, ...parsed.data }, submittedAt || null);
-    return Astro.redirect(`/admin/artikel/${saved.id}/?disimpan=1`, 303);
+    return Astro.redirect(`/artikel/${saved.id}/?disimpan=1`, 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -80,7 +81,8 @@ function sourceRows(): [string, Record<string, unknown>][] {
 }
 
 const title = article ? article.title : 'Artikel baru';
-const previewHref = article ? `/artikel/${article.slug}/?pratinjau=1` : '';
+const { seo: seoSettings } = await getRequestSettings();
+const previewHref = article ? `${publicOrigin(Astro.url, seoSettings.domain)}/artikel/${article.slug}/?pratinjau=1` : '';
 const state = article ? articleStateLabel(article.status, article.publishedOn, Astro.locals.today) : '';
 const saved = Astro.url.searchParams.has('disimpan') && !failed;
 const chars = (v: string) => [...v.trim()].length;
@@ -94,7 +96,7 @@ const counter = (n: number, limit: number) => (n > limit ? `${n} karakter. Lebih
 const statusOf = (st: string) => (st === 'published' ? '' : ` (${statusLabel(st)})`);
 ---
 <AdminLayout title={title}>
-  <p><a href="/admin/artikel/">← Semua artikel</a></p>
+  <p><a href="/artikel/">← Semua artikel</a></p>
   <div class="head">
     <h1>{title}</h1>
     {article && <p><span class:list={['badge', article.status]}>{state}</span>
@@ -118,7 +120,7 @@ const statusOf = (st: string) => (st === 'published' ? '' : ` (${statusLabel(st)
         {categories.map(c => <option value={c.id} selected={val('categoryId', article?.categoryId) === String(c.id)}>{c.name}</option>)}
       </select>
       {err('categoryId') && <p class="field-error">{err('categoryId')}</p>}
-      <p class="muted"><a href="/admin/artikel/kategori/">Kelola kategori artikel</a></p>
+      <p class="muted"><a href="/artikel/kategori/">Kelola kategori artikel</a></p>
       <Field name="summary" label="Ringkasan" textarea maxlength={400} value={val('summary', article?.summary)} error={err('summary')} />
 
       <h3 id="body-label">Isi artikel</h3>

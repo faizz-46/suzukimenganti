@@ -1,5 +1,6 @@
 // Admin sessions: a random 32-byte token lives only in the `sb_session` cookie; D1 stores its SHA-256.
 import { env } from 'cloudflare:workers';
+import { sessionCookieDomain } from '../admin-host';
 
 export const SESSION_COOKIE = 'sb_session';
 const DAY = 86_400_000;
@@ -63,10 +64,15 @@ export async function destroyAdminSessions(adminId: number): Promise<void> {
   await env.DB.prepare('DELETE FROM sessions WHERE admin_id = ?').bind(adminId).run();
 }
 
-/** `Set-Cookie` value. An empty token clears the cookie. */
-export function sessionCookie(token: string): string {
+/**
+ * `Set-Cookie` value. An empty token clears the cookie.
+ * Pass the request hostname so production can set `Domain=.apex` for preview on the public site.
+ */
+export function sessionCookie(token: string, hostname?: string): string {
   const maxAge = token ? SESSION_DAYS * DAY / 1000 : 0;
-  return `${SESSION_COOKIE}=${token}; Max-Age=${maxAge}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+  const domain = hostname ? sessionCookieDomain(hostname) : null;
+  const domainPart = domain ? `; Domain=${domain}` : '';
+  return `${SESSION_COOKIE}=${token}; Max-Age=${maxAge}; Path=/${domainPart}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 /** Reads `sb_session` from a Cookie header. */

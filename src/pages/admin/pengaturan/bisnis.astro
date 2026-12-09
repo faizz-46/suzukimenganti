@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST') {
     const parsed = await validate(form, businessSchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     await saveBusiness(parsed.data, submittedAt || null);
-    return Astro.redirect('/admin/pengaturan/bisnis/?disimpan=1', 303);
+    return Astro.redirect('/pengaturan/bisnis/?disimpan=1', 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -42,7 +42,7 @@ const saved = Astro.url.searchParams.has('disimpan') && !failed;
 const hoursText = failed ? s(raw.showroomHours) : (b.showroom?.hours ?? []).join('\n');
 ---
 <AdminLayout title="Informasi bisnis">
-  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <p><a href="/pengaturan/">← Pengaturan</a></p>
   <h1>Informasi bisnis</h1>
   {saved && <p class="ok" role="status">Informasi bisnis disimpan.</p>}
   {alert && <p class="alert" role="alert">{alert}</p>}

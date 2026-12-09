@@ -9,7 +9,7 @@ const deleted = Astro.url.searchParams.has('dihapus');
 <AdminLayout title="Kategori">
   <div class="head">
     <h1>Kategori</h1>
-    <a class="button" href="/admin/kategori/baru/">Tambah kategori</a>
+    <a class="button" href="/kategori/baru/">Tambah kategori</a>
   </div>
   {saved && <p class="ok" role="status">Kategori disimpan.</p>}
   {deleted && <p class="ok" role="status">Kategori dihapus.</p>}
@@ -20,7 +20,7 @@ const deleted = Astro.url.searchParams.has('dihapus');
         <tbody>
           {rows.map(c => (
             <tr>
-              <th scope="row"><a href={`/admin/kategori/${c.id}/`}>{c.name}</a></th>
+              <th scope="row"><a href={`/kategori/${c.id}/`}>{c.name}</a></th>
               <td>{c.slug}</td>
               <td>{c.sort}</td>
               <td>{c.modelCount}</td>

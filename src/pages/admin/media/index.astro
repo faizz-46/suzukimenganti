@@ -31,12 +31,12 @@ if (Astro.request.method === 'POST') {
     const { id, updated_at, _action } = head.data;
     if (_action === 'hapus') {
       await deleteMedia(id);
-      return Astro.redirect(`/admin/media/?dihapus=${id}`, 303);
+      return Astro.redirect(`/media/?dihapus=${id}`, 303);
     }
     const fields = await validate(raw, mediaEditSchema);
     if (!fields.ok) throw new ValidationError(fields.errors);
     await updateMedia(id, fields.data, updated_at);
-    return Astro.redirect(`/admin/media/?disimpan=${id}#media-${id}`, 303);
+    return Astro.redirect(`/media/?disimpan=${id}#media-${id}`, 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof MediaError) { alert = e.message; Astro.response.status = e.status; }

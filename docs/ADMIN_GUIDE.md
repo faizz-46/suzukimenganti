@@ -1,11 +1,11 @@
 # Panduan admin
 
-Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `/admin/masuk/`.
+Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `https://admin.suzukipusatjatim.id/masuk/`.
 
 ## Masuk dan kata sandi
 
-1. Buka `/admin/masuk/`, isi email dan kata sandi.
-2. Jika kata sandi sementara, sistem memaksa ganti di **Akun** → **Ganti kata sandi** (`/admin/akun/sandi/`) sebelum menu lain.
+1. Buka `https://admin.suzukipusatjatim.id/masuk/`, isi email dan kata sandi.
+2. Jika kata sandi sementara, sistem memaksa ganti di **Akun** → **Ganti kata sandi** (`/akun/sandi/`) sebelum menu lain.
 3. **Keluar** ada di pojok kanan bilah menu.
 4. Lupa kata sandi: minta admin lain di **Akun** menekan **Atur ulang kata sandi** (ada konfirmasi; kata sandi baru hanya tampil sekali).
 

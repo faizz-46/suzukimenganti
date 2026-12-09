@@ -23,7 +23,7 @@ if (Astro.request.method === 'POST') {
     const parsed = await validate(form, homepageSchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     await saveHomepage(parsed.data, submittedAt || null);
-    return Astro.redirect('/admin/pengaturan/beranda/?disimpan=1', 303);
+    return Astro.redirect('/pengaturan/beranda/?disimpan=1', 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -45,7 +45,7 @@ const saved = Astro.url.searchParams.has('disimpan') && !failed;
 const sections = h.sections;
 ---
 <AdminLayout title="Beranda">
-  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <p><a href="/pengaturan/">← Pengaturan</a></p>
   <h1>Beranda</h1>
   {saved && <p class="ok" role="status">Pengaturan beranda disimpan.</p>}
   {alert && <p class="alert" role="alert">{alert}</p>}

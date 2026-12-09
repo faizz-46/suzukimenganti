@@ -15,9 +15,9 @@ const fmtBytes = (n: number) => n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} 
   <section class="card" style="margin-top:1rem">
     <h2>Draf yang perlu perhatian</h2>
     <ul class="plain">
-      <li><a href="/admin/mobil/">Mobil draf</a>: {dash.drafts.models}</li>
-      <li><a href="/admin/artikel/">Artikel draf</a>: {dash.drafts.articles}</li>
-      <li><a href="/admin/promo/">Promo draf</a>: {dash.drafts.promotions}</li>
+      <li><a href="/mobil/">Mobil draf</a>: {dash.drafts.models}</li>
+      <li><a href="/artikel/">Artikel draf</a>: {dash.drafts.articles}</li>
+      <li><a href="/promo/">Promo draf</a>: {dash.drafts.promotions}</li>
     </ul>
   </section>
 
@@ -46,7 +46,7 @@ const fmtBytes = (n: number) => n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} 
     {dash.endingPromos.length ? (
       <ul class="plain">
         {dash.endingPromos.map(p => (
-          <li><a href={`/admin/promo/${p.id}/`}>{p.title}</a> — <time datetime={p.expires}>{dateLabel(p.expires)}</time></li>
+          <li><a href={`/promo/${p.id}/`}>{p.title}</a> — <time datetime={p.expires}>{dateLabel(p.expires)}</time></li>
         ))}
       </ul>
     ) : <p class="muted">Tidak ada promo yang segera berakhir.</p>}
@@ -57,7 +57,7 @@ const fmtBytes = (n: number) => n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} 
     {dash.latestArticles.length ? (
       <ul class="plain">
         {dash.latestArticles.map(a => (
-          <li><a href={`/admin/artikel/${a.id}/`}>{a.title}</a> <span class:list={['badge', a.status]}>{statusLabel(a.status)}</span></li>
+          <li><a href={`/artikel/${a.id}/`}>{a.title}</a> <span class:list={['badge', a.status]}>{statusLabel(a.status)}</span></li>
         ))}
       </ul>
     ) : <p class="muted">Belum ada artikel.</p>}

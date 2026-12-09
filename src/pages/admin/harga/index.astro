@@ -18,7 +18,7 @@ if (Astro.request.method === 'POST') {
     const parsed = await validate(raw, copySchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     const n = await copyPricesToNewPeriod('all', parsed.data.effective);
-    return Astro.redirect(`/admin/harga/?disalin=${n}`, 303);
+    return Astro.redirect(`/harga/?disalin=${n}`, 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? ''; Astro.response.status = 400; }
@@ -31,7 +31,7 @@ const [rows, latest] = await Promise.all([listPriceModels(), latestPricePeriod()
 <AdminLayout title="Harga OTR">
   <div class="head">
     <h1>{priceHeading(latest?.region ?? null, latest?.effective ?? null)}</h1>
-    <a class="button secondary" href="/admin/harga/wilayah/">Kelola wilayah</a>
+    <a class="button secondary" href="/harga/wilayah/">Kelola wilayah</a>
   </div>
   {copied !== null && <p class="ok" role="status">{copied === '0' ? 'Tidak ada harga baru yang disalin.' : `${copied} harga disalin sebagai draf.`}</p>}
   {alert && <p class="alert" role="alert">{alert}</p>}
@@ -42,7 +42,7 @@ const [rows, latest] = await Promise.all([listPriceModels(), latestPricePeriod()
         <tbody>
           {rows.map(m => (
             <tr>
-              <th scope="row"><a href={`/admin/harga/${m.id}/`}>{m.name}</a></th>
+              <th scope="row"><a href={`/harga/${m.id}/`}>{m.name}</a></th>
               <td><span class:list={['badge', m.status]}>{statusLabel(m.status)}</span></td>
               <td>{m.variantCount}</td>
               <td>{m.verifiedCount}</td>

@@ -12,7 +12,7 @@ import { dateLabel, idr } from '../../../lib/domain';
 const modelId = /^\d+$/.test(Astro.params.modelId ?? '') ? Number(Astro.params.modelId) : 0;
 const grid = modelId ? await getPriceGrid(modelId) : null;
 if (!grid) return Astro.rewrite('/404/');
-const base = `/admin/harga/${modelId}/`;
+const base = `/harga/${modelId}/`;
 
 const q = Astro.url.searchParams;
 const editId = /^\d+$/.test(q.get('harga') ?? '') ? Number(q.get('harga')) : undefined;
@@ -80,7 +80,7 @@ const newest = [...grid.prices].sort((a, b) => b.effective.localeCompare(a.effec
 const heading = priceHeading(newest ? regionName.get(newest.regionId) ?? null : null, newest?.effective ?? null);
 ---
 <AdminLayout title={`Harga ${grid.model.name}`}>
-  <p><a href="/admin/harga/">← Semua mobil</a></p>
+  <p><a href="/harga/">← Semua mobil</a></p>
   <div class="head">
     <h1>{heading}<span class="muted"> · {grid.model.name}</span></h1>
     <a class="button" href={`${base}?baru=1#form-harga`}>Tambah harga</a>
@@ -90,8 +90,8 @@ const heading = priceHeading(newest ? regionName.get(newest.regionId) ?? null : 
   {copied !== null && <p class="ok" role="status">{copied === '0' ? 'Tidak ada harga baru yang disalin.' : `${copied} harga disalin sebagai draf.`}</p>}
   {alert && !showForm && <p class="alert" role="alert">{alert}</p>}
 
-  {grid.variants.length === 0 && <p class="card">Mobil ini belum punya tipe. Tambahkan tipe di <a href={`/admin/mobil/${modelId}/#tipe`}>editor mobil</a> terlebih dahulu.</p>}
-  {grid.variants.length > 0 && grid.regions.length === 0 && <p class="card">Belum ada wilayah. <a href="/admin/harga/wilayah/">Tambahkan wilayah</a> terlebih dahulu.</p>}
+  {grid.variants.length === 0 && <p class="card">Mobil ini belum punya tipe. Tambahkan tipe di <a href={`/mobil/${modelId}/#tipe`}>editor mobil</a> terlebih dahulu.</p>}
+  {grid.variants.length > 0 && grid.regions.length === 0 && <p class="card">Belum ada wilayah. <a href="/harga/wilayah/">Tambahkan wilayah</a> terlebih dahulu.</p>}
   {grid.variants.length > 0 && grid.regions.length > 0 && (
     <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel harga per tipe dan wilayah">
       <table class="price-grid">

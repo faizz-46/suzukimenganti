@@ -17,7 +17,13 @@ if (Astro.request.method === 'POST') {
     await changeOwnPassword(admin.id, parsed.data.current, parsed.data.next);
     // All sessions of this admin were ended; start a fresh one for this browser.
     const token = await createSession(admin.id);
-    return new Response(null, { status: 303, headers: { Location: '/admin/akun/admin/?sandi=diganti', 'Set-Cookie': sessionCookie(token) } });
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: '/akun/admin/?sandi=diganti',
+        'Set-Cookie': sessionCookie(token, Astro.url.hostname),
+      },
+    });
   } catch (e) {
     if (!(e instanceof ValidationError)) throw e;
     errors = e.errors;

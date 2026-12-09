@@ -11,7 +11,7 @@ const saved = Astro.url.searchParams.has('disimpan');
   <div class="head">
     <h1>Promo</h1>
     <p class="actions" style="margin:0">
-      <a class="button" href="/admin/promo/baru/">Tambah promo</a>
+      <a class="button" href="/promo/baru/">Tambah promo</a>
     </p>
   </div>
   {saved && <p class="ok" role="status">Promo disimpan.</p>}
@@ -23,7 +23,7 @@ const saved = Astro.url.searchParams.has('disimpan');
         <tbody>
           {rows.map(p => (
             <tr>
-              <th scope="row"><a href={`/admin/promo/${p.id}/`}>{p.title}</a></th>
+              <th scope="row"><a href={`/promo/${p.id}/`}>{p.title}</a></th>
               <td><span class:list={['badge', p.status]}>{statusLabel(p.status)}</span></td>
               <td>{p.starts ? <time datetime={p.starts}>{dateLabel(p.starts)}</time> : '—'}</td>
               <td>{p.expires ? <time datetime={p.expires}>{dateLabel(p.expires)}</time> : '—'}</td>

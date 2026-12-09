@@ -99,7 +99,10 @@ describe('sessions', () => {
     const c = sessionCookie('abc');
     expect(c).toMatch(/^sb_session=abc; /);
     for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/', 'Max-Age=604800']) expect(c).toContain(part);
+    expect(c).not.toContain('Domain=');
     expect(sessionCookie('')).toContain('Max-Age=0');
+    expect(sessionCookie('tok', 'admin.suzukipusatjatim.id')).toContain('Domain=.suzukipusatjatim.id');
+    expect(sessionCookie('tok', 'admin.localhost')).not.toContain('Domain=');
   });
 });
 

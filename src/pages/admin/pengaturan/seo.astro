@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST') {
     const parsed = await validate(form, seoSchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     await saveSeo(parsed.data, submittedAt || null);
-    return Astro.redirect('/admin/pengaturan/seo/?disimpan=1', 303);
+    return Astro.redirect('/pengaturan/seo/?disimpan=1', 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -41,7 +41,7 @@ const err = (key: string) => errors[key];
 const saved = Astro.url.searchParams.has('disimpan') && !failed;
 ---
 <AdminLayout title="SEO global">
-  <p><a href="/admin/pengaturan/">← Pengaturan</a></p>
+  <p><a href="/pengaturan/">← Pengaturan</a></p>
   <h1>SEO global</h1>
   {saved && <p class="ok" role="status">Pengaturan SEO disimpan.</p>}
   {alert && <p class="alert" role="alert">{alert}</p>}

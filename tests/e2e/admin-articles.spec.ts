@@ -1,19 +1,19 @@
 import { readFileSync } from 'node:fs';
+import { ADMIN_ORIGIN, PUBLIC_ORIGIN } from './admin-origin';
 import { expect, test, type Page } from '@playwright/test';
 
 // Article editor: write a heading + paragraph with the rich-text editor, publish with today's date (WIB),
 // read it on /artikel/<slug>/ with its table of contents. The admin comes from tests/e2e/fixtures/seed-admin.mjs.
 const admin = () => JSON.parse(readFileSync(new URL('../../.wrangler/e2e-admin.json', import.meta.url), 'utf8')) as { email: string; password: string };
-const BASE = 'http://localhost:8787';
 const todayWib = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 async function login(page: Page) {
   const { email, password } = admin();
-  await page.goto('/admin/masuk/');
+  await page.goto(`${ADMIN_ORIGIN}/masuk/`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page).toHaveURL(/\/admin\/$/);
+  await expect(page).toHaveURL(ADMIN_ORIGIN + "/");
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -22,9 +22,9 @@ const slug = `uji-artikel-${Date.now()}`;
 
 test('write and publish an article with the editor, see it with its table of contents', async ({ page, playwright }) => {
   await login(page);
-  await page.goto('/admin/artikel/');
+  await page.goto(`${ADMIN_ORIGIN}/artikel/`);
   await page.getByRole('link', { name: 'Tambah artikel' }).click();
-  await expect(page).toHaveURL(/\/admin\/artikel\/baru\/$/);
+  await expect(page).toHaveURL(/\/artikel\/baru\/$/);
 
   await page.getByLabel('Judul', { exact: true }).fill('Uji Artikel Editor');
   await page.getByLabel(/^Slug/).fill(slug);
@@ -52,10 +52,10 @@ test('write and publish an article with the editor, see it with its table of con
 
   await page.getByLabel(/^Tanggal terbit/).fill(todayWib());
   await page.getByRole('button', { name: 'Terbitkan' }).click();
-  await expect(page).toHaveURL(/\/admin\/artikel\/\d+\/\?disimpan=1$/);
+  await expect(page).toHaveURL(/\/artikel\/\d+\/\?disimpan=1$/);
   await expect(page.getByRole('status').first()).toHaveText('Artikel disimpan.');
 
-  const anonymous = await playwright.request.newContext({ baseURL: BASE });
+  const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
   await test.step('public page: server-rendered body, escaped text, TOC entry', async () => {
     const res = await anonymous.get(`/artikel/${slug}/`);
     expect(res.status()).toBe(200);
@@ -79,7 +79,7 @@ test('write and publish an article with the editor, see it with its table of con
     }
   });
 
-  await page.goto(`/artikel/${slug}/`);
+  await page.goto(`${PUBLIC_ORIGIN}/artikel/${slug}/`);
   await page.getByRole('navigation', { name: 'Daftar isi' }).getByRole('link', { name: 'Langkah pertama' }).click();
   await expect(page).toHaveURL(/#bagian-langkah-pertama$/);
   await anonymous.dispose();
@@ -89,7 +89,7 @@ test('without JavaScript the editor shows a notice and saving keeps the body', a
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
   const page = await context.newPage();
   await login(page);
-  await page.goto('/admin/artikel/');
+  await page.goto(`${ADMIN_ORIGIN}/artikel/`);
   await page.getByRole('link', { name: 'Uji Artikel Editor' }).first().click();
   await expect(page.getByText('Editor artikel memerlukan JavaScript.')).toBeVisible();
   await page.getByLabel('Judul', { exact: true }).fill('Uji Artikel Tanpa JS');
@@ -97,7 +97,7 @@ test('without JavaScript the editor shows a notice and saving keeps the body', a
   await expect(page.getByRole('status').first()).toHaveText('Artikel disimpan.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  const anonymous = await playwright.request.newContext({ baseURL: BASE });
+  const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
   const html = await (await anonymous.get(`/artikel/${slug}/`)).text();
   expect(html).toContain('Uji Artikel Tanpa JS');
   expect(html).toContain('<h2 id="bagian-langkah-pertama">Langkah pertama</h2>');

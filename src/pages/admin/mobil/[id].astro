@@ -9,11 +9,13 @@ import RowsTable from '../../../components/admin/RowsTable.astro';
 import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
 import { statusLabel, ValidationError } from '../../../lib/repo/admin/common';
 import { listCategoriesAdmin } from '../../../lib/repo/admin/categories';
+import { publicOrigin } from '../../../lib/admin-host';
 import {
   coloursSchema, FEATURE_KINDS, FEATURE_LABEL, featuresSchema, getModelEditor, listMediaOptions, modelInfoSchema, modelPhotoSchema,
   modelSeoSchema, saveColours, saveFeatures, saveModel, saveSpecRows, saveVariants, SPEC_GROUPS, specRowsSchema, variantsSchema,
   type FeatureKind,
 } from '../../../lib/repo/admin/models';
+import { getRequestSettings } from '../../../lib/repo/public';
 
 const BLANK_ROWS = 3;
 const TABS = [
@@ -60,7 +62,7 @@ if (Astro.request.method === 'POST') {
     else if (failed.startsWith('fitur-') && FEATURE_KINDS.includes(failed.slice(6) as FeatureKind)) {
       await saveFeatures(id!, failed.slice(6) as FeatureKind, (await parse(featuresSchema)).rows, submittedAt);
     } else throw new ValidationError({ _form: 'Formulir tidak dikenal. Muat ulang halaman.' });
-    return Astro.redirect(`/admin/mobil/${target}/?disimpan=${encodeURIComponent(failed)}#${anchorOf(failed)}`, 303);
+    return Astro.redirect(`/mobil/${target}/?disimpan=${encodeURIComponent(failed)}#${anchorOf(failed)}`, 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -106,10 +108,11 @@ const errIn = (formKey: string) => (key: string) => (failed === formKey ? errors
 const errTipe = errIn('tipe'), errWarna = errIn('warna'), errSpec = errIn('spesifikasi');
 
 const infoTitle = model ? model.name : 'Mobil baru';
-const previewHref = model ? `/mobil/${model.slug}/?pratinjau=1` : '';
+const { seo } = await getRequestSettings();
+const previewHref = model ? `${publicOrigin(Astro.url, seo.domain)}/mobil/${model.slug}/?pratinjau=1` : '';
 ---
 <AdminLayout title={infoTitle}>
-  <p><a href="/admin/mobil/">← Semua mobil</a></p>
+  <p><a href="/mobil/">← Semua mobil</a></p>
   <div class="head">
     <h1>{infoTitle}</h1>
     {model && <p><span class:list={['badge', model.status]}>{statusLabel(model.status)}</span>

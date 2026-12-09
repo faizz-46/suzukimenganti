@@ -63,10 +63,12 @@ describe('parseForm', () => {
 });
 
 describe('safeRedirect', () => {
-  it('only allows same-site admin paths', () => {
+  it('allows internal /admin paths and stripped admin-host paths', () => {
     expect(safeRedirect('/admin/harga/?m=1')).toBe('/admin/harga/?m=1');
+    expect(safeRedirect('/mobil/')).toBe('/admin/mobil/');
+    expect(safeRedirect('/')).toBe('/admin/');
     expect(safeRedirect(null)).toBe('/admin/');
-    for (const bad of ['https://evil.example/', '//evil.example/admin/', '/\\evil.example', '/mobil/', '/admin/masuk/', 'javascript:alert(1)', '/adminx'])
+    for (const bad of ['https://evil.example/', '//evil.example/admin/', '/\\evil.example', '/admin/masuk/', '/masuk/', 'javascript:alert(1)', '/adminx'])
       expect(safeRedirect(bad)).toBe('/admin/');
   });
 });

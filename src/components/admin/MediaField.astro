@@ -1,7 +1,7 @@
 ---
 // A media picker with in-browser upload (admin only).
 // - `name` given: a <select> of existing media submits the media id with the surrounding form (works without JS).
-// - Upload box (JS): file, alt text, rights → POST /api/admin/media (src/admin/upload.ts), then the new media
+// - Upload box (JS): file, alt text, rights → POST /api/media (src/admin/upload.ts), then the new media
 //   is added to every picker of the same kind and selected here. The upload inputs have no `name`, so the
 //   surrounding form never submits them. Without JS the box is replaced by a short notice.
 // Pages using it must import 'src/admin/upload' in a <script>.

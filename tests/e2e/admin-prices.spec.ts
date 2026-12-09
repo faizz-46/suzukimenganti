@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ADMIN_ORIGIN, PUBLIC_ORIGIN } from './admin-origin';
 import { expect, test, type Page } from '@playwright/test';
 
 // Browser flow: a published model gets an OTR price in the grid; the public /harga/ shows it once verified.
@@ -6,22 +7,22 @@ const admin = () => JSON.parse(readFileSync(new URL('../../.wrangler/e2e-admin.j
 
 async function login(page: Page) {
   const { email, password } = admin();
-  await page.goto('/admin/masuk/');
+  await page.goto(`${ADMIN_ORIGIN}/masuk/`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page).toHaveURL(/\/admin\/$/);
+  await expect(page).toHaveURL(ADMIN_ORIGIN + "/");
 }
 
 test.describe.configure({ mode: 'serial' });
 
 test('enter a price as draft, verify it, and see it on the public price list', async ({ page, playwright }) => {
   await login(page);
-  const anonymous = await playwright.request.newContext({ baseURL: 'http://localhost:8787' });
+  const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
   let modelUrl = '';
 
   await test.step('a published model with one type', async () => {
-    await page.goto('/admin/mobil/baru/');
+    await page.goto(`${ADMIN_ORIGIN}/mobil/baru/`);
     await page.getByLabel('Nama mobil').fill('Swift Uji Harga');
     await page.getByLabel('Kategori').selectOption({ label: 'Mobil Penumpang' });
     await page.getByRole('button', { name: 'Simpan draf' }).click();
@@ -40,7 +41,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
 
   await test.step('the price page is linked from the menu', async () => {
     await page.getByRole('navigation', { name: 'Menu admin' }).getByRole('link', { name: 'Harga OTR' }).click();
-    await expect(page).toHaveURL(/\/admin\/harga\/$/);
+    await expect(page).toHaveURL(/\/harga\/$/);
     await page.getByRole('link', { name: 'Swift Uji Harga' }).click();
     modelUrl = page.url();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Harga OTR');
@@ -100,7 +101,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
   });
 
   await test.step('a region used by prices cannot be deleted', async () => {
-    await page.goto('/admin/harga/wilayah/');
+    await page.goto(`${ADMIN_ORIGIN}/harga/wilayah/`);
     await page.getByRole('button', { name: 'Hapus' }).first().click();
     await expect(page.getByRole('alert')).toContainText('Wilayah ini masih dipakai oleh');
   });
@@ -109,7 +110,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
 test('a single price can be edited at 390px without page overflow', async ({ page }) => {
   await login(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/admin/harga/');
+  await page.goto(`${ADMIN_ORIGIN}/harga/`);
   await page.getByRole('link', { name: 'Swift Uji Harga' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('link', { name: /Ubah harga GL MT Jakarta berlaku 1 Januari 2026/ }).click();

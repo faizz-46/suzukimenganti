@@ -12,7 +12,8 @@
   // Custom domains on the same Cloudflare account (workers.dev subdomain is not registered).
   "routes": [
     { "pattern": "suzukipusatjatim.id", "custom_domain": true },
-    { "pattern": "www.suzukipusatjatim.id", "custom_domain": true }
+    { "pattern": "www.suzukipusatjatim.id", "custom_domain": true },
+    { "pattern": "admin.suzukipusatjatim.id", "custom_domain": true }
   ],
   "d1_databases": [
     {

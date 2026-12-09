@@ -24,12 +24,12 @@ if (Astro.request.method === 'POST') {
     if (id !== undefined && !(Number.isInteger(id) && id > 0)) throw new ValidationError({ _form: 'Formulir tidak dikenal. Muat ulang halaman.' });
     if (raw._action === 'hapus' && id) {
       await deleteArticleCategory(id, submittedAt);
-      return Astro.redirect('/admin/artikel/kategori/?dihapus=1', 303);
+      return Astro.redirect('/artikel/kategori/?dihapus=1', 303);
     }
     const parsed = await validate(form, articleCategorySchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     await saveArticleCategory({ id, ...parsed.data }, submittedAt || null);
-    return Astro.redirect('/admin/artikel/kategori/?disimpan=1', 303);
+    return Astro.redirect('/artikel/kategori/?disimpan=1', 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) { errors = e.errors; alert = e.errors._form ?? 'Periksa isian yang ditandai.'; Astro.response.status = 400; }
@@ -48,7 +48,7 @@ const v = (formId: string, key: string, stored: unknown) => {
 const e = (formId: string, key: string) => (failedId === formId ? errors[key] : undefined);
 ---
 <AdminLayout title="Kategori artikel">
-  <p><a href="/admin/artikel/">← Semua artikel</a></p>
+  <p><a href="/artikel/">← Semua artikel</a></p>
   <h1>Kategori artikel</h1>
   {saved && <p class="ok" role="status">Kategori disimpan.</p>}
   {deleted && <p class="ok" role="status">Kategori dihapus.</p>}

@@ -126,9 +126,22 @@ export async function parseForm<S extends z.ZodType>(request: Request, schema: S
   return validate(formObject(form), schema);
 }
 
-/** Post-login target: only same-site `/admin/...` paths (never the login page itself); otherwise `/admin/`. */
+/**
+ * Post-login target: internal `/admin/...` or stripped admin-host paths (never login itself).
+ * Returns an internal path; middleware strips the prefix in Location on the admin host.
+ */
 export function safeRedirect(target: string | null | undefined, fallback = '/admin/'): string {
-  if (!target || !/^\/admin(?:\/|$)/.test(target) || /[\\\s]/.test(target)) return fallback;
-  if (/^\/admin\/masuk(?:\/|$|\?)/.test(target)) return fallback;
-  return target;
+  if (!target || /[\\\s]/.test(target)) return fallback;
+  let path = target;
+  if (!/^\/admin(?:\/|$)/.test(path)) {
+    // Browser path on admin host (e.g. `/mobil/` from a bookmarked lanjut).
+    // Reject anything that looks like a broken `/admin…` prefix or absolute URL shape.
+    if (!path.startsWith('/') || path.startsWith('//') || path.startsWith('/api') || path.startsWith('/admin')) {
+      return fallback;
+    }
+    if (path === '/masuk' || path.startsWith('/masuk/') || path.startsWith('/masuk?')) return fallback;
+    path = path === '/' ? '/admin/' : `/admin${path}`;
+  }
+  if (/^\/admin\/masuk(?:\/|$|\?)/.test(path)) return fallback;
+  return path;
 }

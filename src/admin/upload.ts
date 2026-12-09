@@ -1,10 +1,10 @@
-// Admin-only: uploads to POST /api/admin/media and the behaviour of <MediaField> (src/components/admin/MediaField.astro).
+// Admin-only: uploads to POST /api/media (rewritten to /api/admin/media) and <MediaField> behaviour.
 // Photos are resized to WebP here (src/admin/resize.ts); nothing is sent when a photo cannot be used.
 import type { ImageUploadResult, PdfUploadResult } from '../lib/repo/admin/media';
 import { inlineImage, MAX_PDF_BYTES, MSG, type Rights } from '../lib/media-rules';
 import { decodeImage, resizeToWebp } from './resize';
 
-export const MEDIA_API = '/api/admin/media';
+export const MEDIA_API = '/api/media';
 
 async function send(form: FormData): Promise<unknown> {
   let res: Response;

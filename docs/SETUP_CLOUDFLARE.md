@@ -97,15 +97,15 @@ npm run admins:create -- --remote --yes
 (`--yes` is required for `--remote`; without it the script exits and changes nothing.)
 
 3. Read passwords once from `.secrets/admin-passwords.txt`, hand them over in person, then **delete** that file.
-4. Each admin must change the temporary password at **Akun → Ganti kata sandi** on first login (`/admin/masuk/`).
+4. Each admin must change the temporary password at **Akun → Ganti kata sandi** on first login (`https://admin.suzukipusatjatim.id/masuk/`).
 
 ## 7. Custom domain
 
 1. Add `suzukipusatjatim.id` to Cloudflare DNS (nameservers at the registrar point to Cloudflare).
-2. Attach the hostname (and `www` if used) as **Custom Domains** on the Worker (also listed under `routes` / domains in `wrangler.jsonc`).
-3. In admin: open **Pengaturan → SEO global** (`/admin/pengaturan/seo/`) and set the canonical HTTPS domain (e.g. `https://suzukipusatjatim.id`).
+2. Attach the hostname, `www`, and `admin` as **Custom Domains** on the Worker (listed under `routes` in `wrangler.jsonc`). Wrangler creates the DNS records on deploy for the same Cloudflare account.
+3. In admin: open **Pengaturan → SEO global** (`https://admin.suzukipusatjatim.id/pengaturan/seo/`) and set the canonical HTTPS domain (e.g. `https://suzukipusatjatim.id`).
 4. Leave **Izinkan Google mengindeks situs** unchecked until prices, photos, sales profile and claims are verified.
-5. Confirm responses still send `X-Robots-Tag: noindex` until you switch indexing on.
+5. Confirm public responses still send `X-Robots-Tag: noindex` until you switch indexing on. The admin host is always noindex.
 
 ## 8. Retire Vercel
 
@@ -121,7 +121,9 @@ In the Cloudflare dashboard, check Workers requests, D1 rows/reads, and R2 Class
 npm ci
 npm run db:migrate:local
 npm run seed:local
-npm run preview   # Worker at http://localhost:8787
+npm run preview   # Public site: http://localhost:8787 — Admin CMS: http://admin.localhost:8787
 ```
+
+Open the CMS at `http://admin.localhost:8787/masuk/` (paths have no `/admin` prefix). Public `http://localhost:8787/admin/…` redirects there. Optional: set `ADMIN_HOST` if you use a different local hostname.
 
 Node.js ≥ 22.12. On Windows prefer `cmd` for Vitest workers (Git Bash can break the pool).

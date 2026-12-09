@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
+import { ADMIN_ORIGIN, PUBLIC_ORIGIN } from './admin-origin';
 import { expect, test, type Page, type Request } from '@playwright/test';
 
 // Media uploads through the admin UI: photos are resized to WebP in the browser, unusable photos never leave it.
@@ -10,11 +11,11 @@ const SIZE = 'Ukuran foto melebihi 25 MB.';
 
 async function login(page: Page) {
   const { email, password } = admin();
-  await page.goto('/admin/masuk/');
+  await page.goto(`${ADMIN_ORIGIN}/masuk/`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page).toHaveURL(/\/admin\/$/);
+  await expect(page).toHaveURL(ADMIN_ORIGIN + "/");
 }
 
 /** A real RGB PNG (diagonal gradient) of the given size. */
@@ -43,13 +44,13 @@ function png(width: number, height: number): Buffer {
   ]);
 }
 
-const isUpload = (r: Request) => r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/admin/media');
+const isUpload = (r: Request) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/media';
 
 test.describe.configure({ mode: 'serial' });
 
 test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a model hero', async ({ page, playwright }) => {
   await login(page);
-  await page.goto('/admin/media/');
+  await page.goto(`${ADMIN_ORIGIN}/media/`);
   const field = page.locator('[data-media-field][data-kind="image"]');
   await field.getByLabel(/^Foto \(JPG, PNG/).setInputFiles({ name: 'ertiga.png', mimeType: 'image/png', buffer: png(2000, 1200) });
   await field.getByLabel('Teks alternatif').fill('Mobil uji tampak samping');
@@ -60,14 +61,14 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
   ]);
   expect(response.status()).toBe(200);
   // The library reloads after an upload (so the JSON body is gone): read the new id from the URL.
-  await expect(page).toHaveURL(/\/admin\/media\/\?diunggah=\d+#media-\d+$/);
+  await expect(page).toHaveURL(/\/media\/\?diunggah=\d+#media-\d+$/);
   const id = Number(new URL(page.url()).searchParams.get('diunggah'));
   const body = { id, key: `img/${id}/`, widths: [480, 960, 1600] };
   await expect(page.getByRole('status')).toHaveText(`Media #${body.id} diunggah.`);
   await expect(page.locator(`#media-${body.id}`)).toContainText('Foto 1600×960');
   await expect(page.locator(`#media-${body.id}`)).toContainText('lebar 480, 960, 1600');
 
-  const anonymous = await playwright.request.newContext({ baseURL: 'http://localhost:8787' });
+  const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
   for (const w of body.widths) {
     const res = await page.request.get(`/media/${body.key}${w}.webp`);
     expect(res.status(), `${w}`).toBe(200);
@@ -81,7 +82,7 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
   await anonymous.dispose();
 
   await test.step('the upload box in the model editor sets the hero field', async () => {
-    await page.goto('/admin/mobil/');
+    await page.goto(`${ADMIN_ORIGIN}/mobil/`);
     await page.getByRole('link', { name: 'Fronx', exact: true }).click();
     await page.getByRole('link', { name: 'Foto', exact: true }).click();
     const hero = page.locator('#foto [data-media-field]').filter({ has: page.locator('select[name="heroMediaId"]') });
@@ -102,7 +103,7 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
     await expect(page.locator('select[name="heroMediaId"]')).toHaveValue(String(uploaded.id));
 
     // Now in use: the library offers no delete button and the API refuses.
-    const del = await page.request.delete(`/api/admin/media?id=${uploaded.id}`, { headers: { Origin: 'http://localhost:8787' } });
+    const del = await page.request.delete(`/api/media?id=${uploaded.id}`, { headers: { Origin: ADMIN_ORIGIN } });
     expect(del.status()).toBe(409);
     expect((await del.json()).error).toBe('Media ini masih dipakai.');
   });
@@ -112,7 +113,7 @@ test('HEIC and oversized photos show a message and nothing is uploaded', async (
   await login(page);
   const sent: string[] = [];
   page.on('request', (r) => { if (isUpload(r)) sent.push(r.url()); });
-  await page.goto('/admin/media/');
+  await page.goto(`${ADMIN_ORIGIN}/media/`);
   const field = page.locator('[data-media-field][data-kind="image"]');
   const file = field.getByLabel(/^Foto \(JPG, PNG/);
   const upload = field.getByRole('button', { name: 'Unggah foto' });
@@ -142,7 +143,7 @@ test('without JavaScript the upload box is replaced by a notice', async ({ brows
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await login(page); // the login form works without JS
-  await page.goto('/admin/media/');
+  await page.goto(`${ADMIN_ORIGIN}/media/`);
   await expect(page.getByText('Unggah foto memerlukan JavaScript.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Unggah foto' })).toBeHidden();
   await context.close();

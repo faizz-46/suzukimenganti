@@ -8,7 +8,7 @@ const rows = await listModelsAdmin();
 <AdminLayout title="Mobil">
   <div class="head">
     <h1>Mobil</h1>
-    <a class="button" href="/admin/mobil/baru/">Tambah mobil</a>
+    <a class="button" href="/mobil/baru/">Tambah mobil</a>
   </div>
   {rows.length ? (
     <div class="table-wrap">
@@ -17,7 +17,7 @@ const rows = await listModelsAdmin();
         <tbody>
           {rows.map(m => (
             <tr>
-              <th scope="row"><a href={`/admin/mobil/${m.id}/`}>{m.name}</a>{m.featured && <span class="muted"> · unggulan</span>}</th>
+              <th scope="row"><a href={`/mobil/${m.id}/`}>{m.name}</a>{m.featured && <span class="muted"> · unggulan</span>}</th>
               <td>{m.categoryName}</td>
               <td><span class:list={['badge', m.status]}>{statusLabel(m.status)}</span></td>
               <td>{m.variantCount}</td>

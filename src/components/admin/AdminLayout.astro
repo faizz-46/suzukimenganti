@@ -1,5 +1,7 @@
 ---
 // Shell for every admin page. Admin pages are never indexed or cached (see src/middleware.ts).
+import { toAdminBrowserPath } from '../../lib/admin-host';
+
 interface Props {
   title: string;
   /** Hide the navigation (login page). */
@@ -7,20 +9,20 @@ interface Props {
 }
 const { title, bare = false } = Astro.props;
 const admin = Astro.locals.admin;
-const path = Astro.url.pathname;
-// Sections without a page yet are shown but not linked (they arrive in later tasks).
+// After middleware rewrite, Astro.url is the internal /admin/... path; nav uses stripped browser paths.
+const path = toAdminBrowserPath(Astro.url.pathname);
 const nav: { label: string; href: string; ready: boolean }[] = [
-  { label: 'Ringkasan', href: '/admin/', ready: true },
-  { label: 'Mobil', href: '/admin/mobil/', ready: true },
-  { label: 'Kategori', href: '/admin/kategori/', ready: true },
-  { label: 'Media', href: '/admin/media/', ready: true },
-  { label: 'Harga OTR', href: '/admin/harga/', ready: true },
-  { label: 'Artikel', href: '/admin/artikel/', ready: true },
-  { label: 'Promo', href: '/admin/promo/', ready: true },
-  { label: 'Pengaturan', href: '/admin/pengaturan/', ready: true },
-  { label: 'Akun', href: '/admin/akun/admin/', ready: true },
+  { label: 'Ringkasan', href: '/', ready: true },
+  { label: 'Mobil', href: '/mobil/', ready: true },
+  { label: 'Kategori', href: '/kategori/', ready: true },
+  { label: 'Media', href: '/media/', ready: true },
+  { label: 'Harga OTR', href: '/harga/', ready: true },
+  { label: 'Artikel', href: '/artikel/', ready: true },
+  { label: 'Promo', href: '/promo/', ready: true },
+  { label: 'Pengaturan', href: '/pengaturan/', ready: true },
+  { label: 'Akun', href: '/akun/admin/', ready: true },
 ];
-const section = (href: string) => href === '/admin/' ? path === '/admin/' : path.startsWith(href.replace(/admin\/$/, ''));
+const section = (href: string) => href === '/' ? path === '/' : path === href || path.startsWith(href);
 ---
 <!doctype html>
 <html lang="id">
@@ -45,7 +47,7 @@ const section = (href: string) => href === '/admin/' ? path === '/admin/' : path
       </nav>
       <div class="who">
         <span>{admin.name}</span>
-        <form method="post" action="/admin/keluar/">
+        <form method="post" action="/keluar/">
           <button type="submit">Keluar</button>
         </form>
       </div>

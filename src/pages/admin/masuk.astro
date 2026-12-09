@@ -60,7 +60,10 @@ if (Astro.request.method === 'POST') {
         const token = await createSession(admin.id);
         return new Response(null, {
           status: 303,
-          headers: { Location: safeRedirect(lanjut), 'Set-Cookie': sessionCookie(token) },
+          headers: {
+            Location: safeRedirect(lanjut),
+            'Set-Cookie': sessionCookie(token, Astro.url.hostname),
+          },
         });
       }
       error = WRONG;
@@ -73,7 +76,7 @@ if (Astro.request.method === 'POST') {
   <div class="card">
     <h1>Masuk admin</h1>
     {error && <p class="alert" role="alert">{error}</p>}
-    <form method="post" action="/admin/masuk/" novalidate>
+    <form method="post" action="/masuk/" novalidate>
       <input type="hidden" name="lanjut" value={lanjut} />
       <label for="email">Email</label>
       <input id="email" name="email" type="email" autocomplete="username" required value={email}

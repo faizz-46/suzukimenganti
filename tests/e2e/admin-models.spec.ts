@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ADMIN_ORIGIN, PUBLIC_ORIGIN } from './admin-origin';
 import { expect, test, type Page } from '@playwright/test';
 
 // Browser flow through the admin: category → model with types, a colour and spec rows → publish → slug change.
@@ -7,11 +8,11 @@ const admin = () => JSON.parse(readFileSync(new URL('../../.wrangler/e2e-admin.j
 
 async function login(page: Page) {
   const { email, password } = admin();
-  await page.goto('/admin/masuk/');
+  await page.goto(`${ADMIN_ORIGIN}/masuk/`);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Kata sandi').fill(password);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page).toHaveURL(/\/admin\/$/);
+  await expect(page).toHaveURL(ADMIN_ORIGIN + "/");
 }
 
 test.describe.configure({ mode: 'serial' });
@@ -20,7 +21,7 @@ test('create a category and a published model, then rename its slug', async ({ p
   await login(page);
 
   await test.step('category "Uji"', async () => {
-    await page.goto('/admin/kategori/baru/');
+    await page.goto(`${ADMIN_ORIGIN}/kategori/baru/`);
     await page.getByLabel('Nama').fill('Uji');
     await expect(page.getByLabel(/^Slug/)).toHaveValue('uji'); // suggested from the name
     await page.getByRole('button', { name: 'Simpan', exact: true }).click();
@@ -29,11 +30,11 @@ test('create a category and a published model, then rename its slug', async ({ p
   });
 
   await test.step('model "Ertiga"', async () => {
-    await page.goto('/admin/mobil/baru/');
+    await page.goto(`${ADMIN_ORIGIN}/mobil/baru/`);
     await page.getByLabel('Nama mobil').fill('Ertiga');
     await page.getByLabel('Kategori').selectOption({ label: 'Uji' });
     await page.getByRole('button', { name: 'Simpan draf' }).click();
-    await expect(page).toHaveURL(/\/admin\/mobil\/\d+\/\?disimpan=info#info$/);
+    await expect(page).toHaveURL(/\/mobil\/\d+\/\?disimpan=info#info$/);
     await expect(page.getByRole('status')).toHaveText('Info mobil disimpan.');
   });
 
@@ -81,7 +82,7 @@ test('create a category and a published model, then rename its slug', async ({ p
     await expect(page.getByRole('status')).toHaveText('Spesifikasi disimpan.');
   });
 
-  const anonymous = await playwright.request.newContext({ baseURL: 'http://localhost:8787' });
+  const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
 
   await test.step('publish', async () => {
     expect((await anonymous.get('/mobil/ertiga/')).status()).toBe(404);
@@ -127,7 +128,7 @@ test('the model editor fits a 390px screen and works without JavaScript', async 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
   const page = await context.newPage();
   await login(page);
-  await page.goto('/admin/mobil/');
+  await page.goto(`${ADMIN_ORIGIN}/mobil/`);
   await page.getByRole('link', { name: 'XL7 Hybrid' }).click();
   // Without JS every tab is a visible section, and "Tambah baris" is not offered (blank rows are).
   for (const id of ['info', 'foto', 'tipe', 'warna', 'spesifikasi', 'fitur', 'seo']) await expect(page.locator(`#${id}`)).toBeVisible();

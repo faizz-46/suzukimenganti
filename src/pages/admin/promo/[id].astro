@@ -7,7 +7,9 @@ import { ConflictError, readNestedForm, validate } from '../../../lib/forms';
 import { statusLabel, ValidationError } from '../../../lib/repo/admin/common';
 import { listMediaOptions } from '../../../lib/repo/admin/models';
 import { listModelOptions } from '../../../lib/repo/admin/articles';
+import { publicOrigin } from '../../../lib/admin-host';
 import { getPromotionEditor, promotionSchema, savePromotion, deletePromotion } from '../../../lib/repo/admin/promotions';
+import { getRequestSettings } from '../../../lib/repo/public';
 
 const BLANK_TERMS = 2;
 const param = Astro.params.id ?? '';
@@ -30,12 +32,12 @@ if (Astro.request.method === 'POST') {
   try {
     if (raw._action === 'hapus' && id) {
       await deletePromotion(id, submittedAt || updatedAt);
-      return Astro.redirect('/admin/promo/?disimpan=1', 303);
+      return Astro.redirect('/promo/?disimpan=1', 303);
     }
     const parsed = await validate(form, promotionSchema);
     if (!parsed.ok) throw new ValidationError(parsed.errors);
     const saved = await savePromotion({ id, ...parsed.data }, submittedAt || null);
-    return Astro.redirect(`/admin/promo/${saved.id}/?disimpan=1`, 303);
+    return Astro.redirect(`/promo/${saved.id}/?disimpan=1`, 303);
   } catch (e) {
     if (e instanceof ConflictError) { alert = e.message; Astro.response.status = 409; }
     else if (e instanceof ValidationError) {
@@ -67,12 +69,13 @@ function termRows(): [string, Record<string, unknown>][] {
 }
 
 const title = promo ? promo.title : 'Promo baru';
-const previewHref = promo ? `/promo/${promo.slug}/?pratinjau=1` : '';
+const { seo } = await getRequestSettings();
+const previewHref = promo ? `${publicOrigin(Astro.url, seo.domain)}/promo/${promo.slug}/?pratinjau=1` : '';
 const saved = Astro.url.searchParams.has('disimpan') && !failed;
 const statusOf = (st: string) => (st === 'published' ? '' : ` (${statusLabel(st)})`);
 ---
 <AdminLayout title={title}>
-  <p><a href="/admin/promo/">← Semua promo</a></p>
+  <p><a href="/promo/">← Semua promo</a></p>
   <div class="head">
     <h1>{title}</h1>
     {promo && <p><span class:list={['badge', promo.status]}>{statusLabel(promo.status)}</span></p>}
