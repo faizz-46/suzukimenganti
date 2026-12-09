@@ -36,25 +36,28 @@ function stripAdminLocation(location: string, requestUrl: URL): string {
   return location;
 }
 
+/**
+ * `new Response(body, response)` can drop Set-Cookie. Always re-apply via getSetCookie()
+ * — do not gate on headers.has('Set-Cookie') (unreliable across runtimes).
+ * Without this, a successful login 303s with no cookie and the form reloads with no error.
+ */
 function withSessionCookie(out: Response, response: Response, token: string | undefined, session: Awaited<ReturnType<typeof readSession>>, hostname: string) {
-  if (!response.headers.has('Set-Cookie')) {
-    if (session?.renewed) out.headers.append('Set-Cookie', sessionCookie(token!, hostname));
-    else if (token && !session) out.headers.append('Set-Cookie', sessionCookie('', hostname));
+  const cookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+  if (cookies.length) {
+    for (const c of cookies) {
+      if (!c.startsWith('sb_session=')) {
+        out.headers.append('Set-Cookie', c);
+        continue;
+      }
+      const tokenPart = c.split(';')[0] ?? '';
+      const value = tokenPart.slice('sb_session='.length);
+      const clearing = /Max-Age=0/i.test(c) || value === '';
+      out.headers.append('Set-Cookie', sessionCookie(clearing ? '' : value, hostname));
+    }
     return;
   }
-  const cookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
-  if (!cookies.length) return;
-  out.headers.delete('Set-Cookie');
-  for (const c of cookies) {
-    if (!c.startsWith('sb_session=')) {
-      out.headers.append('Set-Cookie', c);
-      continue;
-    }
-    const tokenPart = c.split(';')[0] ?? '';
-    const value = tokenPart.slice('sb_session='.length);
-    const clearing = /Max-Age=0/i.test(c) || value === '';
-    out.headers.append('Set-Cookie', sessionCookie(clearing ? '' : value, hostname));
-  }
+  if (session?.renewed) out.headers.append('Set-Cookie', sessionCookie(token!, hostname));
+  else if (token && !session) out.headers.append('Set-Cookie', sessionCookie('', hostname));
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -72,18 +75,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Admin host: map prefix-free browser paths onto internal /admin and /api/admin routes.
-  // Both /masuk/ (rewritten) and /admin/masuk/ (legacy) are served; UI emits the stripped form.
-  // We rewrite by calling next() against a rewritten request via context.rewrite — Astro may
-  // re-enter middleware, so we must NOT 301-strip /admin on the admin host (that would loop).
-  if (adminHost) {
-    const internal = toInternalAdminPath(path);
-    if (internal && internal !== path) {
-      return context.rewrite(internal + url.search);
-    }
-  }
-
-  const workUrl = url;
-  const workPath = workUrl.pathname;
+  // Use next(internal) — not context.rewrite() — so this middleware still wraps Set-Cookie
+  // after login (rewrite re-enters middleware and the outer return skipped cookie handling).
+  const internal = adminHost ? toInternalAdminPath(path) : null;
+  const needsRewrite = !!(internal && internal !== path);
+  const workPath = needsRewrite ? internal! : path;
+  const workUrl = needsRewrite ? new URL(internal! + url.search, url) : url;
 
   // Canonical page URLs end with '/'. Done here because astro.config uses trailingSlash 'ignore'.
   const slashed = safe && !isApi(workPath) ? trailingSlashRedirect(workUrl) : null;
@@ -122,7 +119,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   } else if (guard) {
     response = guard.status === 401 ? json(401, 'Sesi berakhir. Silakan masuk lagi.') : json(403, 'Ganti kata sandi terlebih dahulu.');
   } else {
-    response = await cachedResponse(request, () => next(), contentVersion, !locals.admin && !locals.preview && !adminHost);
+    response = await cachedResponse(
+      request,
+      () => (needsRewrite ? next(internal! + url.search) : next()),
+      contentVersion,
+      !locals.admin && !locals.preview && !adminHost,
+    );
   }
 
   const out = new Response(response.body, response);

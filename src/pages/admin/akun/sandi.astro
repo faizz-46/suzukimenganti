@@ -2,7 +2,7 @@
 // Own password change. Admins with must_change_password are sent here by the middleware guard.
 import AdminLayout from '../../../components/admin/AdminLayout.astro';
 import Field from '../../../components/admin/Field.astro';
-import { createSession, sessionCookie } from '../../../lib/auth/session';
+import { createSession, SESSION_COOKIE, sessionCookieOptions } from '../../../lib/auth/session';
 import { validate, readNestedForm } from '../../../lib/forms';
 import { changeOwnPassword, MIN_PASSWORD, passwordChangeSchema } from '../../../lib/repo/admin/accounts';
 import { ValidationError } from '../../../lib/repo/admin/common';
@@ -17,13 +17,8 @@ if (Astro.request.method === 'POST') {
     await changeOwnPassword(admin.id, parsed.data.current, parsed.data.next);
     // All sessions of this admin were ended; start a fresh one for this browser.
     const token = await createSession(admin.id);
-    return new Response(null, {
-      status: 303,
-      headers: {
-        Location: '/akun/admin/?sandi=diganti',
-        'Set-Cookie': sessionCookie(token, Astro.url.hostname),
-      },
-    });
+    Astro.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(Astro.url.hostname));
+    return Astro.redirect('/akun/admin/?sandi=diganti', 303);
   } catch (e) {
     if (!(e instanceof ValidationError)) throw e;
     errors = e.errors;

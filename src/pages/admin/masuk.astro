@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import AdminLayout from '../../components/admin/AdminLayout.astro';
 import { DUMMY_PASSWORD, verifyPassword } from '../../lib/auth/password';
-import { createSession, destroySession, sessionCookie, sessionToken } from '../../lib/auth/session';
+import { createSession, destroySession, SESSION_COOKIE, sessionCookieOptions, sessionToken } from '../../lib/auth/session';
 import { clearFailures, pruneAuthState, reserveAttempt } from '../../lib/auth/limits';
 import { parseForm, safeRedirect } from '../../lib/forms';
 
@@ -58,13 +58,9 @@ if (Astro.request.method === 'POST') {
         const previous = sessionToken(Astro.request);
         if (previous) await destroySession(previous).catch(() => undefined);
         const token = await createSession(admin.id);
-        return new Response(null, {
-          status: 303,
-          headers: {
-            Location: safeRedirect(lanjut),
-            'Set-Cookie': sessionCookie(token, Astro.url.hostname),
-          },
-        });
+        // Prefer Astro.cookies so the adapter attaches Set-Cookie after middleware (survives Response copies).
+        Astro.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(Astro.url.hostname));
+        return Astro.redirect(safeRedirect(lanjut), 303);
       }
       error = WRONG;
       Astro.response.status = 401;

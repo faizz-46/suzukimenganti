@@ -64,6 +64,26 @@ export async function destroyAdminSessions(adminId: number): Promise<void> {
   await env.DB.prepare('DELETE FROM sessions WHERE admin_id = ?').bind(adminId).run();
 }
 
+/** Options for `Astro.cookies.set` / middleware `Set-Cookie` (shared Domain rules). */
+export function sessionCookieOptions(hostname?: string): {
+  path: string;
+  httpOnly: boolean;
+  secure: boolean;
+  sameSite: 'lax';
+  maxAge: number;
+  domain?: string;
+} {
+  const domain = hostname ? sessionCookieDomain(hostname) : null;
+  return {
+    path: '/',
+    httpOnly: true,
+    secure: true,
+    sameSite: 'lax',
+    maxAge: SESSION_DAYS * DAY / 1000,
+    ...(domain ? { domain } : {}),
+  };
+}
+
 /**
  * `Set-Cookie` value. An empty token clears the cookie.
  * Pass the request hostname so production can set `Domain=.apex` for preview on the public site.
