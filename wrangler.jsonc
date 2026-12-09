@@ -10,6 +10,8 @@
   "assets": { "binding": "ASSETS", "directory": "./dist/client" },
   "observability": { "enabled": true },
   // Custom domains on the same Cloudflare account (workers.dev subdomain is not registered).
+  // Local `wrangler dev` otherwise rewrites Host/request.url to the first of these, so `npm run preview`
+  // passes `--infer-origin-from-routes=false` and keeps localhost vs admin.localhost distinct.
   "routes": [
     { "pattern": "suzukipusatjatim.id", "custom_domain": true },
     { "pattern": "www.suzukipusatjatim.id", "custom_domain": true },

@@ -63,7 +63,7 @@ test('write and publish an article with the editor, see it with its table of con
     expect(html).toContain('<h2 id="bagian-langkah-pertama">Langkah pertama</h2>');
     expect(html).toContain('<p>Datang ke dealer &lt;bawa KTP&gt;.</p>');
     expect(html).toContain('href="#bagian-langkah-pertama"');
-    const list = await anonymous.get('/artikel/');
+    const list = await anonymous.get('/artikel/', { headers: { 'Cache-Control': 'no-cache' } });
     expect(await list.text()).toContain(`/artikel/${slug}/`);
   });
 

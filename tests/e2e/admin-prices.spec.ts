@@ -19,6 +19,7 @@ test.describe.configure({ mode: 'serial' });
 test('enter a price as draft, verify it, and see it on the public price list', async ({ page, playwright }) => {
   await login(page);
   const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
+  const harga = () => anonymous.get('/harga/', { headers: { 'Cache-Control': 'no-cache' } });
   let modelUrl = '';
 
   await test.step('a published model with one type', async () => {
@@ -55,7 +56,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
     await expect(page.getByRole('status')).toHaveText('Harga disimpan.');
     await expect(page.getByRole('link', { name: /Ubah harga GL MT Jakarta/ })).toHaveText('Rp 285.000.000');
     await expect(page.locator('.price-cell .badge')).toHaveText('Draf');
-    expect(await (await anonymous.get('/harga/')).text()).not.toContain('Swift Uji Harga');
+    expect(await (await harga()).text()).not.toContain('Swift Uji Harga');
   });
 
   await test.step('verify it: public shows Rp 285.000.000', async () => {
@@ -64,7 +65,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
     await page.getByRole('button', { name: 'Simpan harga' }).click();
     await expect(page.getByRole('status')).toHaveText('Harga disimpan.');
     await expect(page.locator('.price-cell .badge')).toHaveText('Terverifikasi');
-    const html = await (await anonymous.get('/harga/')).text();
+    const html = await (await harga()).text();
     expect(html).toContain('Swift Uji Harga');
     expect(html).toContain('Rp 285.000.000');
   });
@@ -88,7 +89,7 @@ test('enter a price as draft, verify it, and see it on the public price list', a
     await expect(page.getByRole('status')).toHaveText('1 harga disalin sebagai draf.');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Januari 2027');
     await expect(page.locator('.price-cell .badge')).toHaveText(['Draf', 'Terverifikasi']);
-    expect(await (await anonymous.get('/harga/')).text()).toContain('Rp 285.000.000');
+    expect(await (await harga()).text()).toContain('Rp 285.000.000');
   });
 
   await test.step('a second verified price on the same date is rejected', async () => {

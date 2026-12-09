@@ -70,7 +70,7 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
 
   const anonymous = await playwright.request.newContext({ baseURL: PUBLIC_ORIGIN });
   for (const w of body.widths) {
-    const res = await page.request.get(`/media/${body.key}${w}.webp`);
+    const res = await page.request.get(`${ADMIN_ORIGIN}/media/${body.key}${w}.webp`);
     expect(res.status(), `${w}`).toBe(200);
     expect(res.headers()['content-type']).toBe('image/webp');
     expect(res.headers()['cache-control']).toBe('private, no-store');
@@ -78,7 +78,7 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
     // Reference media is never public.
     expect((await anonymous.get(`/media/${body.key}${w}.webp`)).status()).toBe(404);
   }
-  expect((await page.request.get(`/media/${body.key}2000.webp`)).status()).toBe(404); // never upscaled or kept at full size
+  expect((await page.request.get(`${ADMIN_ORIGIN}/media/${body.key}2000.webp`)).status()).toBe(404); // never upscaled or kept at full size
   await anonymous.dispose();
 
   await test.step('the upload box in the model editor sets the hero field', async () => {
@@ -103,7 +103,7 @@ test('a 2000×1200 PNG is uploaded as three WebP widths and can be used as a mod
     await expect(page.locator('select[name="heroMediaId"]')).toHaveValue(String(uploaded.id));
 
     // Now in use: the library offers no delete button and the API refuses.
-    const del = await page.request.delete(`/api/media?id=${uploaded.id}`, { headers: { Origin: ADMIN_ORIGIN } });
+    const del = await page.request.delete(`${ADMIN_ORIGIN}/api/media?id=${uploaded.id}`, { headers: { Origin: ADMIN_ORIGIN } });
     expect(del.status()).toBe(409);
     expect((await del.json()).error).toBe('Media ini masih dipakai.');
   });

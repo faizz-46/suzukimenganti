@@ -122,6 +122,7 @@ npm ci
 npm run db:migrate:local
 npm run seed:local
 npm run preview   # Public site: http://localhost:8787 — Admin CMS: http://admin.localhost:8787
+# preview disables wrangler’s route-host rewrite so admin.localhost stays the CMS host
 ```
 
 Open the CMS at `http://admin.localhost:8787/masuk/` (paths have no `/admin` prefix). Public `http://localhost:8787/admin/…` redirects there. Optional: set `ADMIN_HOST` if you use a different local hostname.

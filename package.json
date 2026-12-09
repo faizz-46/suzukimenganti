@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro build && wrangler dev --port 8787",
+    "preview": "astro build && wrangler dev --port 8787 --infer-origin-from-routes=false",
     "check": "astro check",
     "test": "vitest run && node --test tests/domain.test.mjs",
     "test:e2e": "playwright test",

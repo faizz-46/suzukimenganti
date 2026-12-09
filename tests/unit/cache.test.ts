@@ -36,6 +36,13 @@ describe('cachedResponse', () => {
     expect(await (await cachedResponse(get('/a/'), render())).text()).toBe('body 2');
   });
 
+  it('skips the cache when the request asks for no-cache', async () => {
+    renders = 0;
+    expect(await (await cachedResponse(get('/d/'), render())).text()).toBe('body 1');
+    const fresh = await cachedResponse(get('/d/', { headers: { 'Cache-Control': 'no-cache' } }), render());
+    expect(await fresh.text()).toBe('body 2');
+  });
+
   it('does not cache non-200, non-GET or admin paths', async () => {
     renders = 0;
     await cachedResponse(get('/b/'), render(404));

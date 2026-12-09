@@ -34,7 +34,8 @@ export async function cachedResponse(
 ): Promise<Response> {
   const url = new URL(request.url);
   const cache = edgeCache();
-  if (!cache || request.method !== 'GET' || !anonymous || !isCacheablePath(url.pathname)) return render();
+  const revalidate = /\bno-cache\b/i.test(request.headers.get('Cache-Control') ?? '');
+  if (!cache || request.method !== 'GET' || !anonymous || !isCacheablePath(url.pathname) || revalidate) return render();
   const key = new Request(cacheKey(request.url, version ?? await getContentVersion()), { method: 'GET' });
   try {
     const hit = await cache.match(key);
