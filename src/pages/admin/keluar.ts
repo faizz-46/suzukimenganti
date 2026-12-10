@@ -5,7 +5,8 @@ import { destroySession, SESSION_COOKIE, sessionCookieOptions, sessionToken } fr
 export const POST: APIRoute = async ({ request, cookies, url }) => {
   await destroySession(sessionToken(request));
   const opts = sessionCookieOptions(url.hostname);
-  cookies.delete(SESSION_COOKIE, { path: opts.path, ...(opts.domain ? { domain: opts.domain } : {}) });
+  // Explicit Max-Age=0 (Astro `cookies.delete` uses Expires=epoch and value `deleted`).
+  cookies.set(SESSION_COOKIE, '', { ...opts, maxAge: 0 });
   return new Response(null, { status: 303, headers: { Location: '/masuk/' } });
 };
 

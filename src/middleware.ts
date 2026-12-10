@@ -51,7 +51,8 @@ function withSessionCookie(out: Response, response: Response, token: string | un
       }
       const tokenPart = c.split(';')[0] ?? '';
       const value = tokenPart.slice('sb_session='.length);
-      const clearing = /Max-Age=0/i.test(c) || value === '';
+      const clearing =
+        /Max-Age=0/i.test(c) || value === '' || value === 'deleted' || /Expires=Thu,\s*01 Jan 1970/i.test(c);
       out.headers.append('Set-Cookie', sessionCookie(clearing ? '' : value, hostname));
     }
     return;
