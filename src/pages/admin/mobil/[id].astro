@@ -150,6 +150,7 @@ const previewHref = model ? `${publicOrigin(Astro.url, seo.domain)}/mobil/${mode
         <Field name="videoUrl" label="Alamat video (YouTube)" type="url" maxlength={500} value={val('info', 'videoUrl', model?.videoUrl)} error={err('videoUrl')} />
         <Field name="sort" label="Urutan" type="number" value={val('info', 'sort', model?.sort ?? 0)} error={err('sort')} />
         <label class="check"><input type="checkbox" name="featured" checked={checked('info', 'featured', model?.featured === 1)} /> Tampilkan sebagai mobil unggulan</label>
+        <p class="muted">Berlaku di beranda hanya jika <a href="/pengaturan/beranda/">Model pilihan</a> dikosongkan.</p>
         <div class="actions">
           {model && <button type="submit" name="status" value="">Simpan</button>}
           <button type="submit" name="status" value="draft" class:list={{ secondary: !!model }}>Simpan draf</button>

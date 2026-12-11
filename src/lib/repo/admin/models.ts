@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { getDb } from '../../db';
-import { categories, colours, media, modelFeatures, modelMedia, models, prices, specRows, variants } from '../../../db/schema';
+import { categories, colours, media, modelFeatures, modelMedia, models, prices, settings, specRows, variants } from '../../../db/schema';
 import { assertFresh } from '../../forms';
 import { bumpContentVersion } from '../public';
 import {
@@ -230,6 +230,18 @@ const vehiclePath = (slug: string) => `/mobil/${slug}/`;
 const slugRedirects = (oldSlug: string | null, newSlug: string, published: boolean) =>
   redirectStatements(oldSlug ? vehiclePath(oldSlug) : null, vehiclePath(newSlug), published);
 
+/** Beranda stores its chosen cars by slug, so a rename has to follow or the car drops off the homepage. */
+async function homepageSlugRename(oldSlug: string, newSlug: string): Promise<Query[]> {
+  const db = getDb();
+  const row = await db.select().from(settings).where(eq(settings.key, 'homepage')).get();
+  const value = row?.value as { featuredVehicles?: unknown } | undefined;
+  const chosen = value?.featuredVehicles;
+  if (!row || !Array.isArray(chosen) || !chosen.includes(oldSlug)) return [];
+  return [db.update(settings)
+    .set({ value: { ...value, featuredVehicles: chosen.map((s) => (s === oldSlug ? newSlug : s)) }, updatedAt: nextTimestamp(row.updatedAt) })
+    .where(eq(settings.key, 'homepage'))];
+}
+
 // ---------------------------------------------------------------- writes
 
 /**
@@ -285,6 +297,7 @@ export async function saveModel(input: ModelInput, updatedAt: string | null): Pr
     if (slug !== undefined && slug !== current.slug) {
       const stillPublic = (fields.status ?? current.status) === 'published';
       follow.push(...slugRedirects(current.slug, slug, stillPublic));
+      follow.push(...await homepageSlugRename(current.slug, slug));
     }
     if (gallery) {
       follow.push(db.delete(modelMedia).where(eq(modelMedia.modelId, modelId)));

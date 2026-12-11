@@ -55,7 +55,7 @@ export const homepageSchema = z.object({
   mobileMediaId: optId,
   featuredVehicles: z.preprocess(
     (v) => (v == null || v === '' ? [] : Array.isArray(v) ? v : [v]),
-    z.array(z.string().trim().max(80)),
+    z.array(z.string().trim().max(80)).max(3, 'Pilih paling banyak 3 mobil.'),
   ),
   featuredPromotion: optText(80),
   featuredArticles: z.preprocess(

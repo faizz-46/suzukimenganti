@@ -61,6 +61,8 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `https://ad
 
 - **Bisnis:** nama tampilan, alamat, jam, WhatsApp, branding.
 - **Beranda:** headline, CTA, foto hero desktop/mobile, model unggulan.
+  - **Model pilihan:** paling banyak 3 mobil, hanya yang sudah terbit. Jika dikosongkan, beranda memakai mobil bertanda "unggulan" di editor mobil.
+  - **Foto:** hanya foto berstatus "Disetujui" yang tampil. Pilihan bawaan saat mengunggah adalah "Referensi", jadi ubah dulu sebelum mengunggah.
 - **Profil:** Sales Head (nama, jabatan, foto, pengantar).
 - **SEO global:** domain kanonik HTTPS dan centang **Izinkan Google mengindeks situs**. Jangan menyalakan indeks sebelum konten siap.
 

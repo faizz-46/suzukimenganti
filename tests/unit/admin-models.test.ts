@@ -44,6 +44,17 @@ describe('saveModel', () => {
     expect(await findRedirect('/mobil/ertiga/')).toBe('/mobil/all-new-ertiga/');
   });
 
+  it('renaming the slug keeps the car in its homepage slot', async () => {
+    const r = await newModel('ertiga', 'published');
+    const stamp = '2020-01-01T00:00:00.000Z';
+    await run("UPDATE settings SET value = json_set(value, '$.featuredVehicles', json('[\"fronx\",\"ertiga\",\"new-carry\"]')), updated_at = ? WHERE key = 'homepage'", stamp);
+    await saveModel({ id: r.id, slug: 'all-new-ertiga' }, r.updatedAt);
+    const row = (await first<{ value: string; updated_at: string }>("SELECT value, updated_at FROM settings WHERE key = 'homepage'"))!;
+    expect(JSON.parse(row.value).featuredVehicles).toEqual(['fronx', 'all-new-ertiga', 'new-carry']);
+    // A Beranda form opened before the rename must not write the old slug back.
+    expect(row.updated_at).not.toBe(stamp);
+  });
+
   it('renaming the slug of a draft model does not', async () => {
     const r = await newModel('ertiga', 'draft');
     await saveModel({ id: r.id, slug: 'all-new-ertiga' }, r.updatedAt);

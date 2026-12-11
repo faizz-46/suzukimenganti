@@ -62,11 +62,13 @@ const sections = h.sections;
 
     <fieldset>
       <legend>Model pilihan</legend>
+      <p class="muted">Pilih paling banyak 3 mobil untuk beranda. Hanya mobil yang sudah terbit yang tampil. Jika tidak ada yang dipilih, beranda memakai mobil yang ditandai unggulan.</p>
       <div class="check-grid">
         {models.map(m => (
-          <label class="check"><input type="checkbox" name="featuredVehicles" value={m.slug} checked={featured.includes(m.slug)} /> {m.name}</label>
+          <label class="check"><input type="checkbox" name="featuredVehicles" value={m.slug} checked={featured.includes(m.slug)} /> {m.name}{m.status !== 'published' && ' (belum terbit)'}</label>
         ))}
       </div>
+      {err('featuredVehicles') && <p class="field-error">{err('featuredVehicles')}</p>}
     </fieldset>
 
     <Field label="Slug promo pilihan" name="featuredPromotion" value={val('featuredPromotion', h.featuredPromotion)} error={err('featuredPromotion')} maxlength={80} />
