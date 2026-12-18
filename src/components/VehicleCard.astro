@@ -17,7 +17,9 @@ const path = href(vehiclePath(vehicle.slug));
       <span class="area">OTR {price.region}, {dateLabel(price.effective)}</span>
     </p>
   )}
-  {vehicle.hero && <a class="vehicle-image" href={path} aria-label={`Lihat Suzuki ${vehicle.name}`}><Picture image={vehicle.hero} sizes="(max-width: 640px) 100vw, 33vw" /></a>}
+  {vehicle.hero
+    ? <a class="vehicle-image" href={path} aria-label={`Lihat Suzuki ${vehicle.name}`}><Picture image={vehicle.hero} sizes="(max-width: 640px) 100vw, 33vw" /></a>
+    : <div class="vehicle-image vehicle-image-empty"><span>Foto segera tersedia</span></div>}
   <div class="vehicle-copy">
     <p class="eyebrow">{vehicle.category.name}</p>
     <h3><a href={path}>{vehicle.name}</a></h3>
