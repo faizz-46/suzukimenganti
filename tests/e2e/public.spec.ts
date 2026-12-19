@@ -86,3 +86,38 @@ test('model page and price list render without JavaScript', async ({ browser }) 
   if (await filters.count()) await expect(filters.locator('fieldset')).toHaveAttribute('disabled', '');
   await context.close();
 });
+
+test.describe('multilingual', () => {
+  for (const [lang, route] of [['en', '/en/'], ['jv', '/jv/'], ['en', '/en/kontak/'], ['jv', '/jv/kontak/'], ['en', '/en/artikel/'], ['jv', '/jv/artikel/']] as const) {
+    test(`${route} is ${lang}, noindex while not indexable, no canonical or hreflang`, async ({ request }) => {
+      const res = await request.get(route);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['x-robots-tag']).toContain('noindex');
+      const html = await res.text();
+      expect(html).toContain(`<html lang="${lang}"`);
+      expect(html).toContain('<meta name="robots" content="noindex,nofollow,noarchive"');
+      expect(html).not.toContain('rel="canonical"');
+      expect(html).not.toContain('hreflang="x-default"');
+      expect(html).not.toMatch(/UNVERIFIED|PLACEHOLDER/);
+      // the language switcher lists all three versions
+      expect(html).toContain('class="lang-switch"');
+    });
+  }
+
+  for (const route of ['/fr/', '/en/nope/', '/en/artikel/tidak-ada/', '/jv/artikel/cek-harga-otr/', '/artikel/tidak-ada-en/']) {
+    test(`${route} is a 404`, async ({ request }) => {
+      expect((await request.get(route)).status()).toBe(404);
+    });
+  }
+
+  test('/en redirects to /en/', async ({ request }) => {
+    const res = await request.get('/en', { maxRedirects: 0 });
+    expect(res.status()).toBe(301);
+    expect(res.headers().location).toContain('/en/');
+  });
+
+  test('llms.txt and sitemap.xml are empty while not indexable', async ({ request }) => {
+    expect((await (await request.get('/llms.txt')).text()).trim()).toBe('');
+    expect(await (await request.get('/sitemap.xml')).text()).not.toContain('<loc>');
+  });
+});

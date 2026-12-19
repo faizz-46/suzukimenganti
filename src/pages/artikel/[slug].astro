@@ -3,7 +3,8 @@ import Layout from '../../components/Layout.astro';
 import Picture from '../../components/Picture.astro';
 import Inquiry from '../../components/Inquiry.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
-import { findRedirect, getArticle } from '../../lib/repo/public';
+import { findRedirect, getArticle, listArticles } from '../../lib/repo/public';
+import { alternatesFor } from '../../lib/i18n';
 import { siteContext } from '../../lib/site';
 import { jsonLdForArticle } from '../../lib/seo';
 import { dateLabel } from '../../lib/domain';
@@ -17,6 +18,7 @@ if (!article) {
 const { seo } = await siteContext(Astro.locals);
 const published = article.status === 'published';
 const path = articlePath(article.slug);
+const alternates = alternatesFor((await listArticles({ today, preview, lang: 'all' })).map(a => ({ ...a, live: a.status === 'published' }))).get(article.id) ?? [];
 const related = article.relatedArticles;
 const models = article.relatedModels;
 const cover = article.cover;
@@ -26,7 +28,7 @@ const metaDescription = article.metaDescription ?? article.summary ?? article.ti
 const articleLd = published ? jsonLdForArticle(article, seo) : null;
 const schema = articleLd ? [articleLd] : [];
 ---
-<Layout title={article.seoTitle ?? article.title} description={metaDescription} path={path} excluded={!published} schema={schema} image={social?.src} crumbs={[{label:'Artikel',path:'/artikel/'},{label:article.title}]}>
+<Layout title={article.seoTitle ?? article.title} description={metaDescription} path={path} alternates={alternates} excluded={!published} schema={schema} image={social?.src} crumbs={[{label:'Artikel',path:'/artikel/'},{label:article.title}]}>
   <article>
     <header class="shell page-intro article-intro">{article.category && <p class="eyebrow"><a href={href(`/artikel/kategori/${article.category.slug}/`)}>{article.category.name}</a></p>}<h1>{article.title}</h1>{article.summary && <p>{article.summary}</p>}
       {!published ? <p class="review-note">Draf tinjauan. Penulis dan tanggal publikasi menunggu persetujuan.</p> : <p class="byline">{article.author}{article.publishedOn && <>{article.author && ' · '}<time datetime={article.publishedOn}>{dateLabel(article.publishedOn)}</time></>}{article.revisedOn && article.revisedOn !== article.publishedOn && <> · Diperbarui <time datetime={article.revisedOn}>{dateLabel(article.revisedOn)}</time></>}</p>}

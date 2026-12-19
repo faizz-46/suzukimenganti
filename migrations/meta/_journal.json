@@ -22,6 +22,13 @@
       "when": 1796109332503,
       "tag": "0002_article_categories_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797645326492,
+      "tag": "0003_light_kronos",
+      "breakpoints": true
     }
   ]
 }

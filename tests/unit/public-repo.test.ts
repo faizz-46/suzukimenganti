@@ -113,6 +113,21 @@ describe('articles and promotions', () => {
     expect((await listArticles({ today, preview: true })).length).toBe(3);
   });
 
+  it('filters articles by language and links translations', async () => {
+    await run("UPDATE articles SET status = 'published', published_on = '2026-11-29' WHERE slug = 'cek-harga-otr'");
+    const orig = (await env.DB.prepare("SELECT id FROM articles WHERE slug = 'cek-harga-otr'").first<{ id: number }>())!.id;
+    await run("INSERT INTO articles (slug, title, lang, translation_of, status, published_on) VALUES ('otr-en', 'OTR', 'en', ?, 'published', '2026-11-29')", orig);
+    await run("INSERT INTO articles (slug, title, lang, translation_of, status, published_on) VALUES ('otr-jv', 'OTR', 'jv', ?, 'draft', NULL)", orig);
+    expect((await listArticles({ today, preview: false })).map(a => a.slug)).toEqual(['cek-harga-otr']);
+    expect((await listArticles({ today, preview: false, lang: 'en' })).map(a => a.slug)).toEqual(['otr-en']);
+    expect((await listArticles({ today, preview: false, lang: 'all' })).map(a => a.slug).sort()).toEqual(['cek-harga-otr', 'otr-en']);
+    expect((await listArticles({ today, preview: true, lang: 'jv' })).map(a => a.slug)).toEqual(['otr-jv']);
+    expect(await getArticle('otr-en', { today, preview: false })).toBeNull();
+    expect(await getArticle('cek-harga-otr', { today, preview: false, lang: 'en' })).toBeNull();
+    const en = await getArticle('otr-en', { today, preview: false, lang: 'en' });
+    expect(en).toMatchObject({ lang: 'en', translationOf: orig });
+  });
+
   it('only lists active published promotions', async () => {
     expect(await listActivePromotions(today)).toEqual([]);
     await run("UPDATE promotions SET status = 'published', starts = '2026-11-01', expires = '2026-12-31'");

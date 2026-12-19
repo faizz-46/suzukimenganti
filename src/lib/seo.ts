@@ -1,3 +1,5 @@
+import type { Alt, Lang } from './i18n';
+
 export type SeoIndexing = { index: boolean; domain?: string };
 
 export const NOINDEX = 'noindex, nofollow, noarchive';
@@ -46,6 +48,7 @@ export function jsonLdForArticle(
     cover?: { src: string; rights: string } | null;
   },
   site: SeoIndexing,
+  lang: Lang = 'id',
 ): JsonLd | null {
   if (!article.publishedOn || !article.author) return null;
   const image = article.cover?.rights === 'approved' ? canonicalUrl(article.cover.src, site) : undefined;
@@ -53,12 +56,19 @@ export function jsonLdForArticle(
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: article.title,
+    inLanguage: lang,
     description: article.metaDescription ?? article.summary ?? article.title,
     author: { '@type': 'Person', name: article.author },
     datePublished: article.publishedOn,
     dateModified: article.revisedOn ?? article.publishedOn,
     ...(image ? { image } : {}),
   };
+}
+
+/** WebSite JSON-LD; needs the canonical domain. */
+export function jsonLdWebSite(site: { seo: SeoIndexing; name: string }): JsonLd | null {
+  const url = canonicalUrl('/', site.seo);
+  return url ? { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url } : null;
 }
 
 /** BreadcrumbList JSON-LD. */
@@ -138,21 +148,52 @@ export function robotsTxt(url: URL, seo: SeoIndexing): string {
   return `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: ${canonicalUrl('/sitemap.xml', seo)}\n`;
 }
 
+/** hreflang link set for a page's language versions; `x-default` is the Indonesian one. Empty for a single language. */
+export function hreflangLinks(alternates: Alt[], seo: SeoIndexing): { hreflang: string; href: string }[] {
+  if (alternates.length < 2) return [];
+  const links = alternates.flatMap(a => {
+    const href = canonicalUrl(a.path, seo);
+    return href ? [{ hreflang: a.lang, href }] : [];
+  });
+  const fallback = links.find(l => l.hreflang === 'id');
+  return fallback ? [...links, { hreflang: 'x-default', href: fallback.href }] : links;
+}
+
+const LLMS_HEADINGS: Record<Lang, string> = { id: 'Bahasa Indonesia', en: 'English', jv: 'Basa Jawa' };
+
+/** Plain-markdown site map for AI answer engines (llms.txt). Empty unless the request may be indexed. */
+export function llmsTxt(
+  url: URL, seo: SeoIndexing, input: { name: string; pages: { title: string; path: string; lang: Lang }[] },
+): string {
+  if (!isIndexable(url, seo)) return '';
+  const sections = (Object.keys(LLMS_HEADINGS) as Lang[]).flatMap(lang => {
+    const items = input.pages.filter(p => p.lang === lang && canonicalUrl(p.path, seo))
+      .map(p => `- [${p.title}](${canonicalUrl(p.path, seo)})`);
+    return items.length ? [`## ${LLMS_HEADINGS[lang]}\n${items.join('\n')}`] : [];
+  });
+  return `# ${input.name}\n\n> Dealer Suzuki di Menganti, Gresik. Konten dalam bahasa Indonesia, English, dan Basa Jawa.\n\n${sections.join('\n\n')}\n`;
+}
+
 const xml = (value: string) => value.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);
 
 export function sitemapXml(
-  entries: (string | { path: string; lastmod?: string | null })[],
+  entries: (string | { path: string; lastmod?: string | null; alternates?: Alt[] })[],
   seo: SeoIndexing,
 ): string {
+  let hasAlternates = false;
   const locations = entries.flatMap((entry) => {
     const path = typeof entry === 'string' ? entry : entry.path;
     const lastmod = typeof entry === 'string' ? undefined : entry.lastmod ?? undefined;
     const loc = canonicalUrl(path, seo);
     if (!loc) return [];
     const mod = lastmod && /^\d{4}-\d{2}-\d{2}/.test(lastmod) ? `<lastmod>${xml(lastmod.slice(0, 10))}</lastmod>` : '';
-    return [`<url><loc>${xml(loc)}</loc>${mod}</url>`];
+    const alternates = typeof entry === 'string' ? [] : hreflangLinks(entry.alternates ?? [], seo);
+    if (alternates.length) hasAlternates = true;
+    const links = alternates.map(l => `<xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${xml(l.href)}"/>`).join('');
+    return [`<url><loc>${xml(loc)}</loc>${mod}${links}</url>`];
   });
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locations.join('')}</urlset>\n`;
+  const ns = hasAlternates ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${ns}>${locations.join('')}</urlset>\n`;
 }
 
 /**

@@ -3,6 +3,7 @@
 ## Scope and approval
 
 - Phase 01 is approved with refinements. Phase 02 covers three local homepage prototypes. Option A is selected and preserved at `/concepts/a/`. Phase 03–05 are approved. Phase 06 Cloudflare deployment via Workers + GitHub Actions is approved; **public indexing** still needs the owner's switch after content verification.
+- Languages (approved 2026-12-18): Indonesian is primary. English and Javanese live under `/en/` and `/jv/` (home, contact, article index, articles) with hreflang and `llms.txt`. Model, price, promo, credit and privacy pages stay Indonesian only. Javanese copy needs native review before publishing. Design: `docs/superpowers/specs/2026-12-18-multilingual-seo-geo-design.md`.
 - Purchase, account connection and paid services outside the approved Cloudflare path require explicit owner approval.
 - Public site copy, navigation, metadata and owner-facing content labels should use clear Indonesian. Use IDR and Indonesian number formatting. Use WIB (Asia/Jakarta) for published dealership hours, offer deadlines and local appointments.
 - Use Suzuki | Buana Indomobil Trada as the approved design identity. Obtain authorization for public use. Verify the sales representative, title, branch identity, brand usage and applicant permissions before publishing. Never infer affiliation from a reference website.

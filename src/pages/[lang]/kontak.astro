@@ -1,0 +1,35 @@
+---
+import Layout from '../../components/Layout.astro';
+import Inquiry from '../../components/Inquiry.astro';
+import { siteContext } from '../../lib/site';
+import { jsonLdDealer } from '../../lib/seo';
+import { CONTACT, LANGS, UI, isAltLang, langPath } from '../../lib/i18n';
+
+const lang = Astro.params.lang;
+if (!isAltLang(lang)) return Astro.rewrite('/404/');
+const t = UI[lang];
+const copy = CONTACT[lang];
+const { business, whatsapp, seo } = await siteContext(Astro.locals);
+const location = business.showroom;
+const dealerLd = jsonLdDealer({ seo, business });
+const alternates = LANGS.map(l => ({ lang: l, path: langPath(l, '/kontak/') }));
+---
+<Layout title={copy.title} description={copy.description} path={langPath(lang, '/kontak/')} lang={lang} alternates={alternates}
+  crumbs={[{ label: t.contact }]} schema={dealerLd ? [dealerLd] : []}>
+  <header class="shell page-intro"><p class="eyebrow">{t.contact}</p><h1>{copy.heading}</h1><p>{copy.intro}</p></header>
+  <div class="shell section-page contact-grid">
+    <section class="visit-panel"><p class="eyebrow">{copy.visitTitle}</p><h2>{location?.name ?? business.displayName}</h2>
+      {location && <>
+        <address>{location.address}</address><h3>{copy.hoursTitle}</h3><ul class="plain-list">{location.hours.map(hour => <li>{hour}</li>)}</ul>
+        {location.mapUrl && <a href={location.mapUrl} class="button secondary" rel="noopener noreferrer">{copy.mapCta}</a>}
+        {location.phone && <p>{location.phone}</p>}
+      </>}
+      {business.serviceAreas.length > 0 && <><h3>{copy.areasTitle}</h3><ul class="plain-list">{business.serviceAreas.map(area => <li>{area.name}</li>)}</ul></>}
+      <div class="actions"><Inquiry intent="test-drive" class="button secondary" lang={lang}>{copy.testDrive}</Inquiry></div>
+    </section>
+    <section class="contact-panel" id="pesan"><p class="eyebrow">{t.chat}</p><h2>{copy.askTitle}</h2>
+      <p>{whatsapp ? copy.askText : t.dialogNoWa}</p>
+      <div class="actions"><Inquiry lang={lang}>{t.chat}</Inquiry><Inquiry intent="price" class="button secondary" lang={lang}>{copy.price}</Inquiry></div>
+    </section>
+  </div>
+</Layout>

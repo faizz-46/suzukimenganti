@@ -15,6 +15,12 @@ async function seedModel(slug: string) {
 }
 
 describe('schema', () => {
+  it('has article language columns defaulting to Indonesian', async () => {
+    const [cat] = await getDb().insert(s.articleCategories).values({ slug: 'lang-cat', name: 'C', sort: 0 }).returning();
+    const [row] = await getDb().insert(s.articles).values({ slug: 'lang-default', title: 'T', categoryId: cat.id }).returning();
+    expect(row).toMatchObject({ lang: 'id', translationOf: null });
+  });
+
   it('rejects duplicate variant codes within a model', async () => {
     const { db, model } = await seedModel('dup');
     const v = { modelId: model.id, code: 'gx-at', name: 'GX', grade: 'GX', transmission: 'AT' as const, tone: 'single' as const, features: [], sort: 0 };

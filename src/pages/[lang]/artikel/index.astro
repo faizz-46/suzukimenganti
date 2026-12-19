@@ -1,0 +1,22 @@
+---
+import Layout from '../../../components/Layout.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { listArticles } from '../../../lib/repo/public';
+import { ARTICLES_PAGE, LANGS, UI, isAltLang, langPath } from '../../../lib/i18n';
+
+const lang = Astro.params.lang;
+if (!isAltLang(lang)) return Astro.rewrite('/404/');
+const t = UI[lang];
+const copy = ARTICLES_PAGE[lang];
+const { preview, today } = Astro.locals;
+const articles = await listArticles({ today, preview, lang });
+const alternates = LANGS.map(l => ({ lang: l, path: langPath(l, '/artikel/') }));
+---
+<Layout title={copy.title} description={copy.description} path={langPath(lang, '/artikel/')} lang={lang} alternates={alternates} crumbs={[{ label: t.articles }]}>
+  <header class="shell page-intro"><p class="eyebrow">{copy.eyebrow}</p><h1>{copy.heading}</h1><p>{copy.intro}</p>
+    {preview && <p class="review-note">{t.draftNote}</p>}
+  </header>
+  <section class="shell section-page" aria-label={t.articles}>
+    {articles.length ? <div class="editorial-grid">{articles.map(article => <ArticleCard article={article} />)}</div> : <p>{t.noArticles}</p>}
+  </section>
+</Layout>

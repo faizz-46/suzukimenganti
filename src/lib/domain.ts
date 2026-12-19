@@ -24,8 +24,13 @@ export function calculateInstallment(price: number, down: number, months: number
 }
 
 export const idr = (amount: number) => `Rp ${new Intl.NumberFormat('id-ID').format(amount)}`;
-export const dateLabel = (value: string) => new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' })
-  .format(new Date(`${value}T00:00:00Z`));
+const JV_MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'Nopember', 'Desember'];
+export const dateLabel = (value: string, locale = 'id-ID') => {
+  const date = new Date(`${value}T00:00:00Z`);
+  // The Workers runtime ships no Javanese locale data (Intl silently falls back to English), so format it by hand.
+  if (locale.startsWith('jv')) return `${date.getUTCDate()} ${JV_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(date);
+};
 
 export type InquiryIntent = 'general' | 'model' | 'price' | 'finance' | 'promotion' | 'test-drive';
 

@@ -3,11 +3,12 @@ import Layout from '../../components/Layout.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import { listArticles } from '../../lib/repo/public';
 import { href } from '../../lib/paths';
+import { LANGS, langPath } from '../../lib/i18n';
 const { preview, today } = Astro.locals;
 const articles = await listArticles({ today, preview });
 const categories = [...new Map(articles.flatMap(article => article.category ? [[article.category.slug, article.category]] : [])).values()];
 ---
-<Layout title="Artikel dan Panduan Pembelian" description="Pelajari harga OTR, cara membandingkan kredit serta persiapan mencoba mobil." path="/artikel/" crumbs={[{label:'Artikel'}]}>
+<Layout title="Artikel dan Panduan Pembelian" description="Pelajari harga OTR, cara membandingkan kredit serta persiapan mencoba mobil." path="/artikel/" alternates={LANGS.map(l => ({ lang: l, path: langPath(l, '/artikel/') }))} crumbs={[{label:'Artikel'}]}>
   <header class="shell page-intro"><p class="eyebrow">Panduan pembelian</p><h1>Artikel otomotif</h1><p>Bacaan untuk membantu Anda menyiapkan pertanyaan dan membandingkan pilihan kendaraan.</p>
     {preview && <p class="review-note">Artikel berlabel draf tinjauan belum diterbitkan.</p>}
     {categories.length > 1 && <nav class="category-tabs" aria-label="Kategori artikel">

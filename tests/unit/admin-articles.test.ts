@@ -186,3 +186,54 @@ describe('article categories', () => {
     await expect(deleteArticleCategory(c.id, c2.updatedAt)).rejects.toMatchObject({ errors: { _form: 'Kategori ini masih dipakai oleh 1 artikel. Pindahkan artikelnya terlebih dahulu.' } });
   });
 });
+
+describe('article language and translations', () => {
+  const rejects = async (input: Record<string, unknown>, field: string, updatedAt: string | null = null) => {
+    await expect(saveArticle({ title: 'T', slug: `t-${Math.random().toString(36).slice(2, 8)}`, body, ...input }, updatedAt))
+      .rejects.toMatchObject({ errors: { [field]: expect.any(String) } });
+  };
+
+  it('saves an English translation linked to an Indonesian original', async () => {
+    const orig = await newArticle();
+    const tr = await newArticle({ slug: 'service-guide', lang: 'en', translationOf: orig.id });
+    expect(await first('SELECT lang, translation_of FROM articles WHERE id = ?', tr.id)).toEqual({ lang: 'en', translation_of: orig.id });
+    expect((await getArticleEditor(tr.id))!.article).toMatchObject({ lang: 'en', translationOf: orig.id });
+    expect((await listArticlesAdmin()).find((a) => a.id === tr.id)).toMatchObject({ lang: 'en' });
+  });
+
+  it('rejects invalid translation links', async () => {
+    const orig = await newArticle();
+    const en = await newArticle({ slug: 'guide-en', lang: 'en', translationOf: orig.id });
+    await rejects({ lang: 'fr' }, 'lang');
+    await rejects({ lang: 'id', translationOf: orig.id }, 'translationOf'); // an original cannot be a translation
+    await rejects({ lang: 'en', translationOf: 99999 }, 'translationOf'); // missing target
+    await rejects({ lang: 'jv', translationOf: en.id }, 'translationOf'); // target is not Indonesian
+    await rejects({ lang: 'en', translationOf: orig.id }, 'translationOf'); // second English translation
+    await rejects({ id: orig.id, lang: 'en', translationOf: orig.id }, 'translationOf', orig.updatedAt); // itself
+  });
+
+  it('lets a translation be re-saved with its own link', async () => {
+    const orig = await newArticle();
+    const en = await newArticle({ slug: 'guide-en', lang: 'en', translationOf: orig.id });
+    await expect(saveArticle({ id: en.id, title: 'Guide', lang: 'en', translationOf: orig.id }, en.updatedAt)).resolves.toBeTruthy();
+  });
+
+  it('parses lang and translationOf from the form', async () => {
+    const parsed = await validate({ title: 'T', slug: '', lang: 'jv', translationOf: '4', status: 'draft' }, articleSchema);
+    expect(parsed.ok && parsed.data).toMatchObject({ lang: 'jv', translationOf: 4 });
+  });
+});
+
+describe('changing an article language', () => {
+  it('refuses to move an original that already has translations', async () => {
+    const orig = await newArticle();
+    await newArticle({ slug: 'guide-en', lang: 'en', translationOf: orig.id });
+    await expect(saveArticle({ id: orig.id, lang: 'en' }, orig.updatedAt)).rejects.toMatchObject({ errors: { lang: expect.any(String) } });
+  });
+
+  it('redirects the old URL when a published article changes language', async () => {
+    const r = await newArticle({ status: 'published', publishedOn: '2026-11-01' });
+    await saveArticle({ id: r.id, lang: 'en' }, r.updatedAt);
+    expect(await findRedirect('/artikel/panduan-servis/')).toBe('/en/artikel/panduan-servis/');
+  });
+});

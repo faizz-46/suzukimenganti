@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isIndexable, jsonLdForArticle, jsonLdForModel, robotsTxt, sitemapXml, trailingSlashRedirect,
+  hreflangLinks, isIndexable, jsonLdForArticle, jsonLdForModel, jsonLdWebSite, llmsTxt, robotsTxt, sitemapXml, trailingSlashRedirect,
 } from '../../src/lib/seo';
 
 const domain = 'https://suzukibuana.co.id';
@@ -73,5 +73,46 @@ describe('trailingSlashRedirect', () => {
     for (const p of ['/', '/mobil/', '/robots.txt', '/sitemap.xml', '/media/img/1/850.webp', '/media/pdf/2/file.pdf']) {
       expect(trailingSlashRedirect(new URL(`https://a.test${p}`)), p).toBeNull();
     }
+  });
+});
+
+const alts = [
+  { lang: 'id' as const, path: '/artikel/a/' },
+  { lang: 'en' as const, path: '/en/artikel/b/' },
+  { lang: 'jv' as const, path: '/jv/artikel/c/' },
+];
+
+describe('multilingual seo', () => {
+  it('sitemap emits xhtml alternates with x-default → Indonesian', () => {
+    const xml = sitemapXml([{ path: '/artikel/a/', alternates: alts }], seo);
+    expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+    expect(xml).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://suzukibuana.co.id/en/artikel/b/"/>');
+    expect(xml).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://suzukibuana.co.id/artikel/a/"/>');
+    expect((xml.match(/<xhtml:link/g) ?? []).length).toBe(4);
+  });
+  it('sitemap without alternates has no xhtml namespace', () => {
+    expect(sitemapXml(['/'], seo)).not.toContain('xhtml');
+  });
+  it('hreflangLinks needs two languages and a domain', () => {
+    expect(hreflangLinks([alts[0]], seo)).toEqual([]);
+    expect(hreflangLinks(alts, { index: true })).toEqual([]);
+    expect(hreflangLinks(alts, seo).map(l => l.hreflang)).toEqual(['id', 'en', 'jv', 'x-default']);
+  });
+  it('hreflangLinks omits x-default when there is no Indonesian version', () => {
+    expect(hreflangLinks(alts.slice(1), seo).map(l => l.hreflang)).toEqual(['en', 'jv']);
+  });
+  it('llmsTxt is empty when not indexable and lists absolute links when indexable', () => {
+    const input = { name: 'Suzuki Menganti', pages: [{ title: 'Guide', path: '/en/artikel/b/', lang: 'en' as const }, { title: 'Panduan', path: '/artikel/a/', lang: 'id' as const }] };
+    expect(llmsTxt(new URL('https://x.workers.dev/llms.txt'), seo, input)).toBe('');
+    const txt = llmsTxt(new URL('https://suzukibuana.co.id/llms.txt'), seo, input);
+    expect(txt).toContain('# Suzuki Menganti');
+    expect(txt).toContain('## English\n- [Guide](https://suzukibuana.co.id/en/artikel/b/)');
+    expect(txt).not.toContain('## Basa Jawa');
+  });
+  it('article and website JSON-LD', () => {
+    const ld = jsonLdForArticle({ title: 'T', author: 'A', publishedOn: '2026-12-01', revisedOn: null }, seo, 'jv');
+    expect(ld).toMatchObject({ inLanguage: 'jv' });
+    expect(jsonLdWebSite({ seo: { index: true }, name: 'X' })).toBeNull();
+    expect(jsonLdWebSite({ seo, name: 'X' })).toMatchObject({ '@type': 'WebSite', url: 'https://suzukibuana.co.id/', name: 'X' });
   });
 });

@@ -40,6 +40,10 @@ Keystatic and the Phase 05 local CMS docs are retired. See `docs/SETUP_CLOUDFLAR
 5. Retire any remaining Vercel project.
 6. Phase 06 public marketing launch remains gated on that indexing decision.
 
+## Multilingual SEO/GEO (approved 2026-12-18)
+
+- `/en/` and `/jv/` routes, `articles.lang` + `translation_of` (migration 0003), hreflang, multilingual sitemap, `llms.txt`, 6 topics x 3 languages as drafts. Spec and plan under `docs/superpowers/`. Details in [Remaining work](REMAINING_WORK.md).
+
 ## Dropped / not in recovered source
 
 - Concept page A beyond the preserved `/concepts/a/` snapshot is not rebuilt as a live route.

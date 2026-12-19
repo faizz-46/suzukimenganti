@@ -50,7 +50,8 @@ Untuk tiga admin situs Suzuki | Buana Indomobil Trada. Alamat masuk: `https://ad
 1. Tulis judul, ringkasan, isi (editor kaya teks), kategori, tanggal terbit.
 2. Panel SEO: judul dan deskripsi meta.
 3. Tautkan model terkait bila relevan.
-4. Pratinjau sebelum **Terbit**.
+4. Pilih **Bahasa** (Indonesia, English, Basa Jawa). Untuk terjemahan, pilih artikel asli berbahasa Indonesia di **Terjemahan dari**; satu artikel asli hanya punya satu terjemahan per bahasa dan slug harus unik di semua bahasa.
+5. Pratinjau sebelum **Terbit**. Terjemahan Basa Jawa sebaiknya dibaca penutur asli sebelum terbit. Isi nama penulis dan tanggal terbit agar data terstruktur artikel aktif.
 
 ## Promo
 

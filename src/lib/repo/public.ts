@@ -8,6 +8,7 @@ import {
 } from '../../db/schema';
 import { getDb } from '../db';
 import { jakartaDay, offerState } from '../domain';
+import type { Lang } from '../i18n';
 import { selectActivePrices, startingPrice as cheapest, type PriceRecord } from '../pricing';
 import { imageVisible, isPublic } from '../publish';
 import { extractToc, parseRichTextDoc, renderRichText, richTextImageIds, type TocItem } from '../richtext';
@@ -254,7 +255,7 @@ export async function listPriceRows({ today, preview }: { today: string; preview
 
 export type ModelCard = {
   id: number; slug: string; name: string; tagline: string | null; summary: string | null; inquiry: string | null;
-  featured: boolean; status: string; category: { slug: string; name: string }; hero?: Img; startingPrice?: PriceRow;
+  featured: boolean; status: string; updatedAt: string; category: { slug: string; name: string }; hero?: Img; startingPrice?: PriceRow;
   variants: { id: number; code: string; name: string }[];
 };
 
@@ -267,7 +268,7 @@ export async function listModels(
   if (categorySlug) where.push(eq(categories.slug, categorySlug));
   const rows = await db.select({
     id: models.id, slug: models.slug, name: models.name, tagline: models.tagline, summary: models.summary,
-    inquiry: models.inquiry, featured: models.featured, status: models.status, heroMediaId: models.heroMediaId,
+    inquiry: models.inquiry, featured: models.featured, status: models.status, updatedAt: models.updatedAt, heroMediaId: models.heroMediaId,
     sort: models.sort, categorySlug: categories.slug, categoryName: categories.name,
   }).from(models).innerJoin(categories, eq(categories.id, models.categoryId))
     .where(where.length ? and(...where) : undefined)
@@ -282,7 +283,7 @@ export async function listModels(
   ]);
   return rows.map(r => ({
     id: r.id, slug: r.slug, name: r.name, tagline: r.tagline, summary: r.summary, inquiry: r.inquiry,
-    featured: r.featured === 1, status: r.status, category: { slug: r.categorySlug, name: r.categoryName },
+    featured: r.featured === 1, status: r.status, updatedAt: r.updatedAt, category: { slug: r.categorySlug, name: r.categoryName },
     hero: toImg(mediaById.get(r.heroMediaId ?? -1), preview),
     startingPrice: startingFrom(priceRows, r.id),
     variants: variantRows.filter(v => v.modelId === r.id).map(({ id, code, name }) => ({ id, code, name })),
@@ -297,7 +298,7 @@ export type Colour = { name: string; hex1: string; hex2: string | null; image?: 
 export type SpecGroup = { group: string; rows: { label: string; value: string; perVariant?: Record<string, string> }[] };
 export type Feature = { title: string; description: string; image?: Img; variantCodes: string[] | null; appliesTo?: string };
 export type ArticleSummary = {
-  id: number; slug: string; title: string; summary: string | null; status: string;
+  id: number; slug: string; title: string; summary: string | null; status: string; lang: Lang; translationOf: number | null;
   category?: { slug: string; name: string }; cover?: Img; publishedOn: string | null; revisedOn: string | null;
 };
 export type ModelPage = {
@@ -397,11 +398,12 @@ const liveArticle = (today: string) =>
   and(eq(articles.status, 'published'), isNotNull(articles.publishedOn), lte(articles.publishedOn, today))!;
 
 async function articleSummaries(
-  { today, preview, where = [], limit }: { today: string; preview: boolean; where?: SQL[]; limit?: number },
+  { today, preview, where = [], limit, lang = 'id' }: { today: string; preview: boolean; where?: SQL[]; limit?: number; lang?: Lang | 'all' },
 ): Promise<ArticleSummary[]> {
-  const conditions = [...where, ...(preview ? [] : [liveArticle(today)])];
+  const conditions = [...where, ...(lang === 'all' ? [] : [eq(articles.lang, lang)]), ...(preview ? [] : [liveArticle(today)])];
   const query = getDb().select({
     id: articles.id, slug: articles.slug, title: articles.title, summary: articles.summary, status: articles.status,
+    lang: articles.lang, translationOf: articles.translationOf,
     coverMediaId: articles.coverMediaId, publishedOn: articles.publishedOn, revisedOn: articles.revisedOn,
     categorySlug: articleCategories.slug, categoryName: articleCategories.name,
   }).from(articles).leftJoin(articleCategories, eq(articleCategories.id, articles.categoryId))
@@ -411,6 +413,7 @@ async function articleSummaries(
   const mediaById = await loadMedia(rows.map(r => r.coverMediaId));
   return rows.map(r => ({
     id: r.id, slug: r.slug, title: r.title, summary: r.summary, status: r.status,
+    lang: r.lang as Lang, translationOf: r.translationOf,
     publishedOn: r.publishedOn, revisedOn: r.revisedOn,
     ...(r.categorySlug ? { category: { slug: r.categorySlug, name: r.categoryName! } } : {}),
     ...(r.coverMediaId != null && toImg(mediaById.get(r.coverMediaId), preview) ? { cover: toImg(mediaById.get(r.coverMediaId), preview) } : {}),
@@ -418,9 +421,9 @@ async function articleSummaries(
 }
 
 export async function listArticles(
-  { today, preview, categorySlug }: { today: string; preview: boolean; categorySlug?: string },
+  { today, preview, categorySlug, lang }: { today: string; preview: boolean; categorySlug?: string; lang?: Lang | 'all' },
 ): Promise<ArticleSummary[]> {
-  return articleSummaries({ today, preview, where: categorySlug ? [eq(articleCategories.slug, categorySlug)] : [] });
+  return articleSummaries({ today, preview, lang, where: categorySlug ? [eq(articleCategories.slug, categorySlug)] : [] });
 }
 
 export async function listArticleCategories(): Promise<{ id: number; slug: string; name: string }[]> {
@@ -434,9 +437,9 @@ export type ArticlePage = ArticleSummary & {
   relatedModels: { slug: string; name: string }[]; relatedArticles: ArticleSummary[];
 };
 
-export async function getArticle(slug: string, { today, preview }: { today: string; preview: boolean }): Promise<ArticlePage | null> {
+export async function getArticle(slug: string, { today, preview, lang = 'id' }: { today: string; preview: boolean; lang?: Lang }): Promise<ArticlePage | null> {
   const db = getDb();
-  const [summary] = await articleSummaries({ today, preview, where: [eq(articles.slug, slug)], limit: 1 });
+  const [summary] = await articleSummaries({ today, preview, lang, where: [eq(articles.slug, slug)], limit: 1 });
   if (!summary) return null;
   const [[row], modelRows, related] = await Promise.all([
     db.select().from(articles).where(eq(articles.id, summary.id)).limit(1),
@@ -444,7 +447,7 @@ export async function getArticle(slug: string, { today, preview }: { today: stri
       .innerJoin(models, eq(models.id, articleModels.modelId))
       .where(preview ? eq(articleModels.articleId, summary.id) : and(eq(articleModels.articleId, summary.id), eq(models.status, 'published')))
       .orderBy(asc(models.sort), asc(models.name)),
-    articleSummaries({ today, preview, where: [inArray(articles.id,
+    articleSummaries({ today, preview, lang, where: [inArray(articles.id,
       db.select({ id: articleLinks.relatedId }).from(articleLinks).where(eq(articleLinks.articleId, summary.id)))] }),
   ]);
   const social = row.socialMediaId == null ? undefined : toImg((await loadMedia([row.socialMediaId])).get(row.socialMediaId), preview);

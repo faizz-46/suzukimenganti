@@ -4,7 +4,8 @@ import '../styles/refinement.css';
 import '../styles/website.css';
 import jakarta from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url';
 import { settingImageVisible, siteContext } from '../lib/site';
-import { canonicalUrl } from '../lib/seo';
+import { canonicalUrl, hreflangLinks } from '../lib/seo';
+import { OG_LOCALE, UI, langPath, type Alt, type Lang } from '../lib/i18n';
 import { href } from '../lib/paths';
 import { inquiryMessage } from '../lib/domain';
 import Inquiry from './Inquiry.astro';
@@ -20,8 +21,12 @@ interface Props {
   home?: boolean;
   excluded?: boolean;
   schema?: Record<string, unknown>[];
+  lang?: Lang;
+  /** Language versions of this page (itself included); a switcher and hreflang links appear when there are two or more. */
+  alternates?: Alt[];
 }
-const { title, description, path, crumbs = [], image, home = false, excluded = false, schema = [] } = Astro.props;
+const { title, description, path, crumbs = [], image, home = false, excluded = false, schema = [], lang = 'id', alternates = [] } = Astro.props;
+const t = UI[lang];
 const site = await siteContext(Astro.locals);
 const { business, seo, whatsapp, preview } = site;
 // `launch` = this request may be indexed (canonical domain + indexing switched on); same rule as the X-Robots-Tag header.
@@ -31,16 +36,24 @@ const indexable = launch && !preview;
 const identity = business.publicationAuthorized;
 const emblem = identity && settingImageVisible(business.branding?.emblem, preview) ? business.branding?.emblem : undefined;
 const dealershipMark = identity && settingImageVisible(business.branding?.dealershipMark, preview) ? business.branding?.dealershipMark : undefined;
-const links = [['Mobil','/mobil/'], ['Harga','/harga/'], ['Promo','/promo/'], ['Tentang','/tentang/'], ['Artikel','/artikel/']];
-const footerLinks = [['Simulasi Kredit','/simulasi-kredit/'], ['Kontak','/kontak/'], ['Privasi','/privasi/']];
+// Model, price and promo pages exist in Indonesian only, so the English/Javanese nav links to them as `id`.
+const links: [string, string, Lang][] = lang === 'id'
+  ? [['Mobil','/mobil/','id'], ['Harga','/harga/','id'], ['Promo','/promo/','id'], ['Tentang','/tentang/','id'], ['Artikel','/artikel/','id']]
+  : [[t.home, langPath(lang, '/'), lang], [t.cars, '/mobil/', 'id'], [t.articles, langPath(lang, '/artikel/'), lang], [t.contact, langPath(lang, '/kontak/'), lang]];
+const footerLinks: [string, string, Lang][] = lang === 'id'
+  ? [['Simulasi Kredit','/simulasi-kredit/','id'], ['Kontak','/kontak/','id'], ['Privasi','/privasi/','id']]
+  : [[t.contact, langPath(lang, '/kontak/'), lang], [t.privacy, '/privasi/', 'id']];
+const hreflang = launch && !excluded ? hreflangLinks(alternates, seo) : [];
 const canonical = !excluded ? canonicalUrl(path, seo) : undefined;
 const defaultImage = seo.social?.rights === 'approved' ? seo.social.src : undefined;
 const shareImage = image ?? defaultImage;
 const ogImage = shareImage ? canonicalUrl(shareImage, seo) : undefined;
-const summary = home && seo.description ? seo.description : description;
-const fullTitle = home ? seo.title ?? business.displayName : `${title} | ${business.displayName}`;
-const breadcrumbs = [{ label: 'Beranda', path: '/' }, ...crumbs];
-const pageNav = (link: string) => path === link || (link !== '/' && path.startsWith(link));
+// The owner's SEO title/description settings are Indonesian, so only the Indonesian home uses them.
+const idHome = home && lang === 'id';
+const summary = idHome && seo.description ? seo.description : description;
+const fullTitle = idHome ? seo.title ?? business.displayName : `${title} | ${business.displayName}`;
+const breadcrumbs = [{ label: t.home, path: langPath(lang, '/') }, ...crumbs];
+const pageNav = (link: string) => path === link || (link !== langPath(lang, '/') && path.startsWith(link));
 const structured = [...schema];
 if (launch && seo.domain && !excluded && crumbs.length > 0) {
   structured.push({
@@ -52,7 +65,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
 }
 ---
 <!doctype html>
-<html lang="id">
+<html lang={lang}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -64,56 +77,65 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
   {canonical && <link rel="canonical" href={canonical} />}
   <meta property="og:type" content={schema.some(item => item['@type'] === 'Article') ? 'article' : 'website'} />
   <meta property="og:site_name" content={business.displayName} />
-  <meta property="og:locale" content="id_ID" />
+  <meta property="og:locale" content={OG_LOCALE[lang]} />
+  {alternates.filter(a => a.lang !== lang).map(a => <meta property="og:locale:alternate" content={OG_LOCALE[a.lang]} />)}
+  {hreflang.map(l => <link rel="alternate" hreflang={l.hreflang} href={l.href} />)}
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={summary} />
   {canonical && <meta property="og:url" content={canonical} />}
   {ogImage && <meta property="og:image" content={ogImage} />}
+  <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+  <meta name="twitter:title" content={fullTitle} />
+  <meta name="twitter:description" content={summary} />
+  {ogImage && <meta name="twitter:image" content={ogImage} />}
   {launch && !excluded && structured.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(structured).replace(/</g, '\\u003c')} />}
 </head>
-<body class="concept concept-a refined website" data-wa={whatsapp} data-general-message={inquiryMessage('general')}>
+<body class="concept concept-a refined website" data-wa={whatsapp} data-general-message={inquiryMessage('general')} data-menu={t.menu} data-close={t.dialogClose} data-copied={t.copied} data-copy-fallback={t.copyFallback}>
   <div class="site-viewport">
-    <a class="skip" href="#main">Lewati ke konten</a>
+    <a class="skip" href="#main">{t.skip}</a>
     <header class="site-header">
       <div class="shell header-inner">
-        <a class:list={['wordmark', 'header-wordmark', { 'with-emblem': !!emblem }]} href={href()} aria-label={business.displayName + ', beranda'}>
+        <a class:list={['wordmark', 'header-wordmark', { 'with-emblem': !!emblem }]} href={href(langPath(lang, '/'))} aria-label={`${business.displayName}, ${t.home.toLowerCase()}`}>
           {emblem && <Picture image={emblem} class="suzuki-emblem" eager />}
           <div class="brand-name"><strong>SUZUKI</strong>{dealershipMark ? <Picture image={dealershipMark} class="dealership-mark" eager /> : <span>{business.dealerName}</span>}</div>
         </a>
-        <button type="button" class="menu-toggle" aria-controls="main-navigation" aria-expanded="false" hidden>Menu</button>
-        <nav id="main-navigation" aria-label="Navigasi utama">
-          {links.map(([label, url]) => <a href={href(url)} aria-current={path === url ? 'page' : undefined} class:list={[{ 'nav-section': pageNav(url) }]}>{label}</a>)}
+        <button type="button" class="menu-toggle" aria-controls="main-navigation" aria-expanded="false" hidden>{t.menu}</button>
+        <nav id="main-navigation" aria-label={t.mainNav}>
+          {links.map(([label, url, linkLang]) => <a href={href(url)} hreflang={linkLang !== lang ? linkLang : undefined} aria-current={path === url ? 'page' : undefined} class:list={[{ 'nav-section': pageNav(url) }]}>{label}</a>)}
+          {alternates.length > 1 && <ul class="lang-switch" aria-label={t.switchLabel}>
+            {alternates.map(alt => <li><a href={href(alt.path)} lang={alt.lang} hreflang={alt.lang} aria-current={alt.lang === lang ? 'true' : undefined}>{UI[alt.lang].langName}</a></li>)}
+          </ul>}
         </nav>
-        <Inquiry class="button header-chat">{business.contactLabel}</Inquiry>
+        <Inquiry class="button header-chat" lang={lang}>{lang === 'id' ? business.contactLabel : t.chat}</Inquiry>
       </div>
     </header>
     <main id="main">
       {preview && <p class="demo-banner preview-banner" role="status">Pratinjau: halaman ini dapat berisi draf dan foto referensi.</p>}
-      {crumbs.length > 0 && <nav class="shell breadcrumbs" aria-label="Jejak navigasi"><ol>{breadcrumbs.map(({ label, path: url }, index) =>
+      {crumbs.length > 0 && <nav class="shell breadcrumbs" aria-label={t.breadcrumbs}><ol>{breadcrumbs.map(({ label, path: url }, index) =>
         <li>{index < breadcrumbs.length - 1 && url ? <a href={href(url)}>{label}</a> : <span aria-current="page">{label}</span>}</li>)}</ol></nav>}
       <slot />
     </main>
     <footer class="footer">
       <div class="shell footer-inner">
-        <div><a class="wordmark" href={href()}><strong>SUZUKI</strong><span>{business.dealerName}</span></a>
+        <div><a class="wordmark" href={href(langPath(lang, '/'))}><strong>SUZUKI</strong><span>{business.dealerName}</span></a>
           {preview && <p>Pratinjau internal. Informasi yang belum terverifikasi ditandai pada halaman terkait.</p>}
         </div>
-        <nav aria-label="Navigasi kaki halaman">{footerLinks.map(([label, url]) => <a href={href(url)}>{label}</a>)}</nav>
+        <nav aria-label={t.footerNav}>{footerLinks.map(([label, url, linkLang]) => <a href={href(url)} hreflang={linkLang !== lang ? linkLang : undefined}>{label}</a>)}</nav>
       </div>
     </footer>
   </div>
-  <div class="mobile-inquiry"><Inquiry class="button">{business.contactLabel}</Inquiry></div>
+  <div class="mobile-inquiry"><Inquiry class="button" lang={lang}>{lang === 'id' ? business.contactLabel : t.chat}</Inquiry></div>
   <dialog id="inquiry-dialog" aria-labelledby="inquiry-title">
     <div class="dialog-content">
-      <form method="dialog"><button class="text-link close" aria-label="Tutup dialog">Tutup</button></form>
-      <p class="eyebrow">Konsultasi WhatsApp</p>
-      <h2 id="inquiry-title">Siapkan pesan Anda</h2>
-      <p>{whatsapp ? 'Periksa atau ubah pesan sebelum membuka WhatsApp.' : 'Nomor WhatsApp Business menunggu verifikasi. Anda dapat mengubah dan menyalin draf ini.'}</p>
-      <label for="inquiry-message">Pesan</label>
+      <form method="dialog"><button class="text-link close" aria-label={t.dialogClose}>{t.dialogClose}</button></form>
+      <p class="eyebrow">{t.chat}</p>
+      <h2 id="inquiry-title">{t.dialogTitle}</h2>
+      <p>{whatsapp ? t.dialogHint : t.dialogNoWa}</p>
+      <label for="inquiry-message">{t.dialogMessage}</label>
       <textarea id="inquiry-message" rows="5" autofocus></textarea>
       <div class="actions dialog-actions">
-        <button type="button" class="button" id="copy-inquiry">Salin pesan</button>
-        {whatsapp && <a id="open-whatsapp" class="button secondary" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">Buka WhatsApp</a>}
+        <button type="button" class="button" id="copy-inquiry">{t.dialogCopy}</button>
+        {whatsapp && <a id="open-whatsapp" class="button secondary" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">{t.dialogOpen}</a>}
       </div>
       <p id="copy-status" role="status"></p>
     </div>
@@ -129,7 +151,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
     const setMenu = (expanded: boolean) => {
       menu.setAttribute('aria-expanded', String(expanded));
       nav.classList.toggle('is-open', expanded);
-      menu.firstChild!.textContent = expanded ? 'Tutup' : 'Menu';
+      menu.firstChild!.textContent = expanded ? document.body.dataset.close ?? 'Tutup' : document.body.dataset.menu ?? 'Menu';
     };
     document.addEventListener('click', event => {
       if (menu.getAttribute('aria-expanded') === 'true' && !menu.contains(event.target as Node) && !nav.contains(event.target as Node)) setMenu(false);
@@ -171,12 +193,12 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
     copy?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(draft.value);
-        status.textContent = 'Pesan disalin.';
+        status.textContent = document.body.dataset.copied ?? '';
         emit('copy');
       } catch {
         draft.focus();
         draft.select();
-        status.textContent = 'Pesan dipilih. Gunakan perintah salin di perangkat Anda.';
+        status.textContent = document.body.dataset.copyFallback ?? '';
       }
     });
   }

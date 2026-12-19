@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import Inquiry from '../components/Inquiry.astro';
 import { siteContext } from '../lib/site';
+import { LANGS, langPath } from '../lib/i18n';
 const { business, whatsapp, indexable: launch } = await siteContext(Astro.locals);
 const location = business.showroom;
 const schema = location ? [{
@@ -9,7 +10,7 @@ const schema = location ? [{
   hasMap:location.mapUrl, ...(location.phone ? {telephone:location.phone}:{}),
 }] : [];
 ---
-<Layout title="Kontak dan Lokasi Showroom" description="Tanyakan pilihan model, harga OTR, dan rencana kunjungan showroom Suzuki." path="/kontak/" crumbs={[{label:'Kontak'}]} schema={schema}>
+<Layout title="Kontak dan Lokasi Showroom" description="Tanyakan pilihan model, harga OTR, dan rencana kunjungan showroom Suzuki." path="/kontak/" alternates={LANGS.map(l => ({ lang: l, path: langPath(l, '/kontak/') }))} crumbs={[{label:'Kontak'}]} schema={schema}>
   <header class="shell page-intro"><p class="eyebrow">Kontak</p><h1>Hubungi kami</h1><p>Siapkan model, wilayah registrasi, atau waktu yang Anda inginkan sebelum menghubungi tim penjualan.</p></header>
   <div class="shell section-page contact-grid">
     <section class="visit-panel"><p class="eyebrow">Rencana kunjungan</p><h2>{location?.name ?? 'Lokasi showroom'}</h2>

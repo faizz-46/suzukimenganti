@@ -15,6 +15,7 @@ import {
 } from '../../../lib/repo/admin/articles';
 import { publicOrigin } from '../../../lib/admin-host';
 import { parseRichTextDoc } from '../../../lib/richtext';
+import { langPath, UI, type Lang } from '../../../lib/i18n';
 import { getRequestSettings, getSiteSettings } from '../../../lib/repo/public';
 
 const BLANK_SOURCES = 2;
@@ -82,7 +83,7 @@ function sourceRows(): [string, Record<string, unknown>][] {
 
 const title = article ? article.title : 'Artikel baru';
 const { seo: seoSettings } = await getRequestSettings();
-const previewHref = article ? `${publicOrigin(Astro.url, seoSettings.domain)}/artikel/${article.slug}/?pratinjau=1` : '';
+const previewHref = article ? `${publicOrigin(Astro.url, seoSettings.domain)}${langPath(article.lang as Lang, `/artikel/${article.slug}/`)}?pratinjau=1` : '';
 const state = article ? articleStateLabel(article.status, article.publishedOn, Astro.locals.today) : '';
 const saved = Astro.url.searchParams.has('disimpan') && !failed;
 const chars = (v: string) => [...v.trim()].length;
@@ -114,6 +115,18 @@ const statusOf = (st: string) => (st === 'published' ? '' : ` (${statusLabel(st)
       <Field name="slug" label="Slug" maxlength={80} value={val('slug', article?.slug)} error={err('slug')}
         hint="Alamat halaman: /artikel/<slug>/. Kosongkan untuk dibuat dari judul. Mengubah slug artikel yang sudah terbit membuat pengalihan dari alamat lama."
         data-slug-from={isNew ? 'f-title' : undefined} />
+      <label for="f-lang">Bahasa</label>
+      <select id="f-lang" name="lang" aria-invalid={err('lang') ? 'true' : undefined}>
+        {(['id', 'en', 'jv'] as const).map(l => <option value={l} selected={(val('lang', article?.lang) || 'id') === l}>{UI[l].langName}</option>)}
+      </select>
+      {err('lang') && <p class="field-error">{err('lang')}</p>}
+      <label for="f-translationOf">Terjemahan dari <span class="muted">(opsional)</span></label>
+      <select id="f-translationOf" name="translationOf" aria-invalid={err('translationOf') ? 'true' : undefined}>
+        <option value="">Bukan terjemahan</option>
+        {articleOptions.filter(o => o.lang === 'id' && o.id !== article?.id).map(o => <option value={o.id} selected={val('translationOf', article?.translationOf) === String(o.id)}>{o.title}</option>)}
+      </select>
+      {err('translationOf') && <p class="field-error">{err('translationOf')}</p>}
+      <p class="muted">Untuk artikel English atau Basa Jawa, pilih artikel asli berbahasa Indonesia. Slug harus unik di semua bahasa.</p>
       <label for="f-categoryId">Kategori <span class="muted">(opsional)</span></label>
       <select id="f-categoryId" name="categoryId" aria-invalid={err('categoryId') ? 'true' : undefined}>
         <option value="">Tanpa kategori</option>

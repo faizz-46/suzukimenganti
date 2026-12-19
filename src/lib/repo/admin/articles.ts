@@ -8,6 +8,7 @@ import { getDb } from '../../db';
 import { articleCategories, articleLinks, articleModels, articles, media, models } from '../../../db/schema';
 import { assertFresh, ConflictError } from '../../forms';
 import { jakartaDay } from '../../domain';
+import { LANGS, langPath, type Lang } from '../../i18n';
 import { parseRichTextDoc, renderRichText, richTextImageIds, type JSONContent } from '../../richtext';
 import { bumpContentVersion } from '../public';
 import {
@@ -18,6 +19,11 @@ import { checkMedia, commitGuarded, redirectStatements, toStmt, type Query } fro
 
 const NOT_FOUND = 'Artikel tidak ditemukan.';
 const INVALID_CHOICE = 'Pilihan tidak valid.';
+const LANG_INVALID = 'Pilih bahasa Indonesia, English, atau Basa Jawa.';
+const TRANSLATION_ORIGINAL = 'Artikel berbahasa Indonesia adalah artikel asli dan tidak bisa menjadi terjemahan.';
+const TRANSLATION_TARGET = 'Pilih artikel asli berbahasa Indonesia.';
+const LANG_HAS_TRANSLATIONS = 'Artikel ini sudah punya terjemahan. Pindahkan atau hapus terjemahannya terlebih dahulu.';
+const TRANSLATION_TAKEN = 'Artikel asli ini sudah punya terjemahan dalam bahasa tersebut.';
 const BODY_IMAGE_MISSING = 'Foto di isi artikel tidak ditemukan. Pilih foto dari Media.';
 export const ARTICLE_CATEGORY_IN_USE = (n: number) => `Kategori ini masih dipakai oleh ${n} artikel. Pindahkan artikelnya terlebih dahulu.`;
 export const SCHEDULED_LABEL = 'Terjadwal';
@@ -69,6 +75,8 @@ export const articleSchema = z.object({
   modelIds: idList,
   relatedIds: idList,
   status: statusField,
+  lang: z.enum(LANGS, { error: LANG_INVALID }).default('id'),
+  translationOf: optId,
 }).transform(({ body_json, sources, ...rest }) => ({
   ...rest,
   body: body_json,
@@ -92,6 +100,7 @@ export type ArticleInput = {
   coverMediaId?: number | null; socialMediaId?: number | null; author?: string | null;
   publishedOn?: string | null; revisedOn?: string | null; status?: Status;
   seoTitle?: string | null; metaDescription?: string | null; inquiry?: string | null;
+  lang?: Lang; translationOf?: number | null;
   sources?: { url: string; label: string }[];
   /** When present, replace the related models / articles. */
   modelIds?: number[]; relatedIds?: number[];
@@ -107,13 +116,13 @@ export function articleStateLabel(status: string, publishedOn: string | null, to
 // ---------------------------------------------------------------- reads
 
 export type ArticleListItem = {
-  id: number; slug: string; title: string; status: string; publishedOn: string | null; categoryName: string | null;
+  id: number; slug: string; title: string; status: string; lang: string; publishedOn: string | null; categoryName: string | null;
   updatedAt: string; state: string; scheduled: boolean;
 };
 
 export async function listArticlesAdmin(today = jakartaDay()): Promise<ArticleListItem[]> {
   const rows = await getDb().select({
-    id: articles.id, slug: articles.slug, title: articles.title, status: articles.status, publishedOn: articles.publishedOn,
+    id: articles.id, slug: articles.slug, title: articles.title, status: articles.status, lang: articles.lang, publishedOn: articles.publishedOn,
     categoryName: articleCategories.name, updatedAt: articles.updatedAt,
   }).from(articles).leftJoin(articleCategories, eq(articleCategories.id, articles.categoryId))
     .orderBy(desc(sql`coalesce(${articles.publishedOn}, '9999-12-31')`), desc(articles.updatedAt));
@@ -137,8 +146,8 @@ export async function getArticleEditor(id: number): Promise<ArticleEditor | null
 }
 
 /** Choices for the "related articles" select (every article, any status). */
-export async function listArticleOptions(): Promise<{ id: number; title: string; status: string }[]> {
-  return getDb().select({ id: articles.id, title: articles.title, status: articles.status }).from(articles).orderBy(asc(articles.title));
+export async function listArticleOptions(): Promise<{ id: number; title: string; status: string; lang: string }[]> {
+  return getDb().select({ id: articles.id, title: articles.title, status: articles.status, lang: articles.lang }).from(articles).orderBy(asc(articles.title));
 }
 
 /** Choices for the "related models" select. */
@@ -190,6 +199,22 @@ export async function saveArticle(input: ArticleInput, updatedAt: string | null)
     const found = await existingIds(articles, relatedIds);
     if (relatedIds.some((a) => !found.has(a) || a === current?.id)) errors.relatedIds = INVALID_CHOICE;
   }
+  const lang = (fields.lang ?? current?.lang ?? 'id') as Lang;
+  const translationOf = fields.translationOf !== undefined ? fields.translationOf : current?.translationOf ?? null;
+  if (fields.lang !== undefined && !LANGS.includes(fields.lang)) errors.lang = LANG_INVALID;
+  if (!errors.lang && current && lang !== current.lang && (await db.select({ id: articles.id }).from(articles).where(eq(articles.translationOf, current.id)).get())) {
+    errors.lang = LANG_HAS_TRANSLATIONS;
+  }
+  if (LANGS.includes(lang) && translationOf != null) {
+    const target = await db.select({ id: articles.id, lang: articles.lang }).from(articles).where(eq(articles.id, translationOf)).get();
+    if (lang === 'id') errors.translationOf = TRANSLATION_ORIGINAL;
+    else if (!target || target.lang !== 'id' || target.id === current?.id) errors.translationOf = TRANSLATION_TARGET;
+    else {
+      const twin = await db.select({ id: articles.id }).from(articles)
+        .where(and(eq(articles.translationOf, translationOf), eq(articles.lang, lang), current ? ne(articles.id, current.id) : undefined)).get();
+      if (twin) errors.translationOf = TRANSLATION_TAKEN;
+    }
+  }
   if (body) {
     const imageIds = [...new Set(richTextImageIds(body))];
     if (imageIds.length) {
@@ -230,9 +255,10 @@ export async function saveArticle(input: ArticleInput, updatedAt: string | null)
 
   if (current) {
     const follow: Query[] = [];
-    if (slug !== undefined && slug !== current.slug) {
-      follow.push(...redirectStatements(articlePath(current.slug), articlePath(slug), current.status === 'published'));
-    }
+    const oldPath = langPath(current.lang as Lang, articlePath(current.slug));
+    const newPath = langPath(lang, articlePath(slug ?? current.slug));
+    // A slug or language change moves the public URL, so the old one must redirect.
+    if (oldPath !== newPath) follow.push(...redirectStatements(oldPath, newPath, current.status === 'published'));
     follow.push(...links(current.id));
     const claim = toStmt(db.update(articles).set(values).where(and(eq(articles.id, current.id), eq(articles.updatedAt, current.updatedAt))));
     await commitGuarded('articles', current.id, current.updatedAt, next, claim, follow);
@@ -245,7 +271,7 @@ export async function saveArticle(input: ArticleInput, updatedAt: string | null)
   try {
     const [inserted] = await db.batch([
       db.insert(articles).values({ status: 'draft', ...values } as typeof articles.$inferInsert).returning({ id: articles.id }),
-      ...redirectStatements(null, articlePath(slug!), false),
+      ...redirectStatements(null, langPath(lang, articlePath(slug!)), false),
       ...links(newId),
     ] as unknown as [any, ...any[]]);
     await bumpContentVersion();

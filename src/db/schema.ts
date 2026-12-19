@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`;
 const id = () => integer('id').primaryKey({ autoIncrement: true });
@@ -194,6 +194,9 @@ export const articles = sqliteTable('articles', {
   publishedOn: text('published_on'),
   revisedOn: text('revised_on'),
   status: text('status').notNull().default('draft'),
+  /** 'id' | 'en' | 'jv'. Translations point at the Indonesian original via translationOf. */
+  lang: text('lang').notNull().default('id'),
+  translationOf: integer('translation_of').references((): AnySQLiteColumn => articles.id, { onDelete: 'set null' }),
   seoTitle: text('seo_title'),
   metaDescription: text('meta_description'),
   sources: text('sources', { mode: 'json' }).$type<{ url: string; label: string }[]>().notNull().default(sql`'[]'`),

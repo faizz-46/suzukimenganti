@@ -9,6 +9,7 @@ import Inquiry from '../components/Inquiry.astro';
 import { listArticles, listModels } from '../lib/repo/public';
 import { settingImageVisible, siteContext } from '../lib/site';
 import { jsonLdDealer } from '../lib/seo';
+import { LANGS, langPath } from '../lib/i18n';
 import { href } from '../lib/paths';
 import { dateLabel, idr } from '../lib/domain';
 const site = await siteContext(Astro.locals);
@@ -38,7 +39,7 @@ const faqs = [
   ['Bagaimana cara mengecek ketersediaan unit?', 'Sebutkan model, tipe, dan warna saat berkonsultasi agar ketersediaan dapat diperiksa.'],
 ];
 ---
-<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined} schema={dealerLd ? [dealerLd] : []}>
+<Layout title="Mobil Suzuki dan konsultasi pembelian" description="Jelajahi mobil Suzuki, panduan harga, pembiayaan, dan konsultasi pembelian di Buana Indomobil Trada." path="/" home alternates={LANGS.map(l => ({ lang: l, path: langPath(l, '/') }))} image={hero?.desktop.rights === 'approved' ? hero.desktop.src : undefined} schema={dealerLd ? [dealerLd] : []}>
   <section class:list={['hero', { 'no-hero-image': !hero }]} aria-labelledby="hero-title">
     {hero && <picture class="hero-photo">
       <source srcset={href(hero.mobile.src)} media="(max-width: 640px)" />

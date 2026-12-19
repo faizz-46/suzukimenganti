@@ -8,6 +8,6 @@ const audit = (path: string) => test(`axe: no serious/critical issues on ${path}
   expect(blocking, blocking.map(v => `${v.id}: ${v.help}`).join('\n')).toEqual([]);
 });
 
-for (const path of ['/', '/mobil/', '/mobil/xl7-hybrid/', '/harga/', '/artikel/cek-harga-otr/']) {
+for (const path of ['/', '/en/', '/jv/', '/en/kontak/', '/mobil/', '/mobil/xl7-hybrid/', '/harga/', '/artikel/cek-harga-otr/']) {
   audit(path);
 }

@@ -17,15 +17,16 @@ const rows = await listArticlesAdmin(Astro.locals.today);
   {rows.length ? (
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col">Judul</th><th scope="col">Kategori</th><th scope="col">Status</th><th scope="col">Tanggal terbit</th><th scope="col">Alamat</th></tr></thead>
+        <thead><tr><th scope="col">Judul</th><th scope="col">Bahasa</th><th scope="col">Kategori</th><th scope="col">Status</th><th scope="col">Tanggal terbit</th><th scope="col">Alamat</th></tr></thead>
         <tbody>
           {rows.map(a => (
             <tr>
               <th scope="row"><a href={`/artikel/${a.id}/`}>{a.title}</a></th>
+              <td>{a.lang.toUpperCase()}</td>
               <td>{a.categoryName ?? '—'}</td>
               <td><span class:list={['badge', a.scheduled ? 'scheduled' : a.status]}>{a.state}</span></td>
               <td>{a.publishedOn ? <time datetime={a.publishedOn}>{dateLabel(a.publishedOn)}</time> : '—'}</td>
-              <td>/artikel/{a.slug}/</td>
+              <td>{a.lang === 'id' ? '' : `/${a.lang}`}/artikel/{a.slug}/</td>
             </tr>
           ))}
         </tbody>
