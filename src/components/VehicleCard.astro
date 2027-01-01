@@ -26,7 +26,7 @@ const path = href(vehiclePath(vehicle.slug));
     {vehicle.summary && <p>{vehicle.summary}</p>}
     <div class="card-actions">
       <a class="text-link" href={path}>Lihat {vehicle.name}</a>
-      <Inquiry intent="model" message={vehicle.inquiry} subject={`Suzuki ${vehicle.name}`} class="button secondary">Tanya {vehicle.name}</Inquiry>
+      <Inquiry intent="model" model={vehicle.slug} message={vehicle.inquiry} subject={`Suzuki ${vehicle.name}`} class="button secondary">Tanya {vehicle.name}</Inquiry>
     </div>
   </div>
 </article>

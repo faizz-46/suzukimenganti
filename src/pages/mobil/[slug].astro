@@ -49,7 +49,7 @@ const perVariantColumns = (rows: { perVariant?: Record<string, string> }[]) => r
       {model.tagline && <p class="lede">{model.tagline}</p>}
       {model.summary && model.summary !== model.tagline && <p class="lede">{model.summary}</p>}
       {preview && model.status !== 'published' && <p class="review-note">Referensi model untuk tinjauan. Ketersediaan dan data lokal menunggu konfirmasi.</p>}
-      <div class="actions"><Inquiry intent="model" message={model.inquiry} subject={subject}>Tanya {model.name}</Inquiry><Inquiry intent="test-drive" subject={subject} class="button secondary">Tanya test drive</Inquiry></div>
+      <div class="actions"><Inquiry intent="model" message={model.inquiry} subject={subject} model={model.slug}>Tanya {model.name}</Inquiry><Inquiry intent="test-drive" subject={subject} model={model.slug} class="button secondary">Tanya test drive</Inquiry></div>
     </div>
   </header>
 
@@ -126,7 +126,7 @@ const perVariantColumns = (rows: { perVariant?: Record<string, string> }[]) => r
     {priceRows.length ? <div class="table-frame"><table><thead><tr><th scope="col">Tipe</th><th scope="col">Wilayah OTR</th><th scope="col">Harga</th><th scope="col">Berlaku sejak</th></tr></thead><tbody>
       {priceRows.map(price => <tr><th scope="row">{price.variant}</th><td>{price.region}</td><td>{idr(price.idr)}</td><td>{dateLabel(price.effective)}{price.terms && <small>{price.terms}</small>}</td></tr>)}
     </tbody></table></div> : <p>Harga OTR terverifikasi belum tersedia. Sebutkan wilayah registrasi saat meminta penawaran.</p>}
-    <div class="actions"><Inquiry intent="price" subject={subject}>Tanya harga OTR</Inquiry><a class="text-link" href={href(`/simulasi-kredit/?mobil=${model.slug}`)}>Simulasi kredit {model.name}</a></div>
+    <div class="actions"><Inquiry intent="price" subject={subject} model={model.slug}>Tanya harga OTR</Inquiry><a class="text-link" href={href(`/simulasi-kredit/?mobil=${model.slug}`)}>Simulasi kredit {model.name}</a></div>
   </section>
 
   {related.length > 0 && <section class="shell section rule"><h2>Artikel terkait</h2><div class="editorial-grid">{related.map(article => <ArticleCard article={article} />)}</div></section>}

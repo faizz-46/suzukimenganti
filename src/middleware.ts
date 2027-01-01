@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { defineMiddleware } from 'astro:middleware';
 import {
+  canonicalHostRedirect,
   isAdminApiPath,
   isAdminHost,
   isAdminPagePath,
@@ -74,6 +75,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (!adminHost && (isAdminPagePath(path) || isAdminApiPath(path))) {
     return redirect(publicAdminRedirectLocation(url, seo.domain));
   }
+
+  // One public hostname: the apex (or www, whichever is not canonical) 301s to the canonical host, with the
+  // trailing slash fixed in the same hop. 308 for non-GET keeps the method. Local and admin hosts are untouched.
+  const hostTarget = adminHost ? null : canonicalHostRedirect(url, seo.domain, safe && !isApi(path));
+  if (hostTarget) return redirect(hostTarget, safe ? 301 : 308);
 
   // Admin host: map prefix-free browser paths onto internal /admin and /api/admin routes.
   // Use next(internal) — not context.rewrite() — so this middleware still wraps Set-Cookie

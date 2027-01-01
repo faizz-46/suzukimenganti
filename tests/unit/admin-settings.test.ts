@@ -32,13 +32,25 @@ describe('saveSeo', () => {
     const { updatedAt } = await getSettingsMeta('seo');
     const meta = await saveSeo({
       title: 'Suzuki Uji', description: null, domain: 'https://suzukipusatjatim.id',
-      socialMediaId: null, index: false, analyticsProvider: null, analyticsId: null,
+      socialMediaId: null, index: false, indexEn: false, indexJv: false, analyticsProvider: null, analyticsId: null,
     }, updatedAt);
     expect(meta.updatedAt).toBeTruthy();
     expect(await getContentVersion()).toBe(before + 1);
     const site = await getSiteSettings();
     expect(site.seo.domain).toBe('https://suzukipusatjatim.id');
     expect(site.seo.index).toBe(false);
+    expect(site.seo.indexLanguages).toEqual([]);
+  });
+
+  it('stores approved languages for indexing from the two checkboxes', async () => {
+    const { getSettingsMeta } = await import('../../src/lib/repo/admin/settings');
+    const parsed = await validate({ index: 'on', domain: 'https://www.suzukipusatjatim.id', indexJv: 'on' }, seoSchema);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.data.indexEn).toBe(false);
+    await saveSeo(parsed.data, (await getSettingsMeta('seo')).updatedAt);
+    const site = await getSiteSettings();
+    expect(site.seo.indexLanguages).toEqual(['jv']);
   });
 });
 

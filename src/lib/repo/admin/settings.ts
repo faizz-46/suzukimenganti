@@ -26,6 +26,9 @@ export const seoSchema = z.object({
   domain: httpUrl,
   socialMediaId: optId,
   index: checkbox,
+  // English / Javanese pages stay noindex until the owner approves each language after native review.
+  indexEn: checkbox,
+  indexJv: checkbox,
   analyticsProvider: optText(80),
   analyticsId: optText(80),
 }).superRefine((data, ctx) => {
@@ -182,6 +185,7 @@ export async function saveSeo(input: z.infer<typeof seoSchema>, updatedAt: strin
     domain: input.domain ?? undefined,
     socialMediaId: input.socialMediaId,
     index: input.index,
+    indexLanguages: [...(input.indexEn ? ['en' as const] : []), ...(input.indexJv ? ['jv' as const] : [])],
     analytics: {
       ...(input.analyticsProvider ? { provider: input.analyticsProvider } : {}),
       ...(input.analyticsId ? { measurementId: input.analyticsId } : {}),

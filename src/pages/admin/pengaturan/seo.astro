@@ -50,13 +50,21 @@ const saved = Astro.url.searchParams.has('disimpan') && !failed;
     <Field label="Judul situs" name="title" value={val('title', seo.title)} error={err('title')} maxlength={120} />
     <Field label="Deskripsi situs" name="description" value={val('description', seo.description)} error={err('description')} textarea maxlength={400} />
     <Field label="Domain kanonis HTTPS" name="domain" type="url" value={val('domain', seo.domain)} error={err('domain')}
-      hint="Contoh: https://suzukipusatjatim.id — wajib diisi sebelum mengizinkan pengindeksan." maxlength={500} />
+      hint="Isi https://www.suzukipusatjatim.id — alamat tanpa www dialihkan ke sini. Wajib diisi sebelum mengizinkan pengindeksan." maxlength={500} />
     <MediaField label="Gambar berbagi default" name="socialMediaId" value={failed ? raw.socialMediaId : seo.socialMediaId}
       options={mediaOptions} error={err('socialMediaId')} kind="image" />
     <label class="check"><input type="checkbox" name="index" checked={checked('index', seo.index)} /> Izinkan Google mengindeks situs</label>
     {err('index') && <p class="field-error">{err('index')}</p>}
-    <Field label="Nama penyedia analitik" name="analyticsProvider" value={val('analyticsProvider', seo.analytics?.provider)} error={err('analyticsProvider')} maxlength={80} />
-    <Field label="ID pengukuran" name="analyticsId" value={val('analyticsId', seo.analytics?.measurementId)} error={err('analyticsId')} maxlength={80} />
+    <fieldset>
+      <legend>Bahasa lain yang boleh diindeks</legend>
+      <p class="muted">Halaman bahasa Indonesia ikut diindeks saat pengindeksan aktif. Halaman English dan Basa Jawa tetap noindex dan tidak masuk sitemap sampai dicentang di sini. Centang hanya setelah isinya ditinjau penutur asli.</p>
+      <label class="check"><input type="checkbox" name="indexEn" checked={checked('indexEn', (seo.indexLanguages ?? []).includes('en'))} /> English</label>
+      <label class="check"><input type="checkbox" name="indexJv" checked={checked('indexJv', (seo.indexLanguages ?? []).includes('jv'))} /> Basa Jawa</label>
+    </fieldset>
+    <Field label="Nama penyedia analitik" name="analyticsProvider" value={val('analyticsProvider', seo.analytics?.provider)} error={err('analyticsProvider')} maxlength={80}
+      hint="Isi Cloudflare untuk Cloudflare Web Analytics (gratis, tanpa cookie). Kosongkan untuk mematikan." />
+    <Field label="ID pengukuran" name="analyticsId" value={val('analyticsId', seo.analytics?.measurementId)} error={err('analyticsId')} maxlength={80}
+      hint="Token situs dari dasbor Cloudflare Web Analytics (32 karakter). Tidak dimuat untuk admin yang sedang masuk atau pratinjau." />
     <div class="actions"><button type="submit">Simpan</button></div>
   </form>
 </AdminLayout>
