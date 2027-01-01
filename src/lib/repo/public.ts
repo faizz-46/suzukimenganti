@@ -8,7 +8,7 @@ import {
 } from '../../db/schema';
 import { getDb } from '../db';
 import { jakartaDay, offerState } from '../domain';
-import type { Lang } from '../i18n';
+import { isAltLang, type AltLang, type Lang } from '../i18n';
 import { selectActivePrices, startingPrice as cheapest, type PriceRecord } from '../pricing';
 import { imageVisible, isPublic } from '../publish';
 import { extractToc, parseRichTextDoc, renderRichText, richTextImageIds, type TocItem } from '../richtext';
@@ -43,6 +43,8 @@ export type Homepage = {
 };
 export type Seo = {
   title?: string; description?: string; domain?: string; social?: SettingImage; index: boolean;
+  /** Non-Indonesian languages approved for indexing (after native review). */
+  indexLanguages: AltLang[];
   analytics?: { provider?: string; measurementId?: string };
 };
 export type SiteSettings = { business: Business; homepage: Homepage; seo: Seo; profile: Person };
@@ -117,7 +119,10 @@ function normalizeSettings(raw: Map<string, unknown>, byId: Map<number, MediaRow
       sections: Object.fromEntries(SECTION_KEYS.map(k => [k, sections[k] !== false])) as HomepageSections,
       ...(desktop ? { desktop } : {}), ...(mobile ? { mobile } : {}),
     } as Homepage,
-    seo: { ...s, index: s.index === true, ...(social ? { social } : {}) } as Seo,
+    seo: {
+      ...s, index: s.index === true, ...(social ? { social } : {}),
+      indexLanguages: Array.isArray(s.indexLanguages) ? [...new Set(s.indexLanguages.filter(isAltLang))] : [],
+    } as Seo,
     profile: { ...p, visible: p.visible === true, ...(portrait ? { portrait } : {}) } as Person,
   };
 }

@@ -43,16 +43,46 @@ export function adminOrigin(url: URL, seoDomain?: string | null): string {
   return `https://${adminHostname(seoDomain)}`;
 }
 
-/** Absolute origin for the public site (apex / current public host). */
+/** Approved public hostname when the SEO setting has no canonical domain yet. */
+export const DEFAULT_PUBLIC_HOST = 'www.suzukipusatjatim.id';
+
+/** Canonical public hostname: the host of the https SEO domain setting, else the approved default. */
+export function publicHostname(seoDomain?: string | null): string {
+  if (seoDomain) {
+    try {
+      const u = new URL(seoDomain);
+      if (u.protocol === 'https:' && u.hostname) return u.hostname.toLowerCase();
+    } catch { /* fall through to the default */ }
+  }
+  return DEFAULT_PUBLIC_HOST;
+}
+
+/**
+ * 301/308 target when a request arrives on the other spelling of the canonical public host
+ * (apex ↔ www), else null. Path and query are kept; when `slash` is set the canonical trailing slash
+ * is added in the same hop so there is never a chain. Admin, local and workers.dev hosts never match.
+ */
+export function canonicalHostRedirect(url: URL, seoDomain: string | null | undefined, slash: boolean): string | null {
+  const host = url.hostname.toLowerCase();
+  if (isLocalHostname(host) || host.endsWith('.workers.dev')) return null;
+  const target = publicHostname(seoDomain);
+  const alias = target.startsWith('www.') ? target.slice(4) : `www.${target}`;
+  if (host === target || host !== alias) return null;
+  const path = `/${url.pathname.replace(/^[/\\]+/, '')}`;
+  const slashed = slash && !path.endsWith('/') && !/\.[A-Za-z0-9]+$/.test(path.slice(path.lastIndexOf('/'))) ? `${path}/` : path;
+  return `https://${target}${slashed}${url.search}`;
+}
+
+/** Absolute origin for the public site, on its canonical host so links never pass through a redirect. */
 export function publicOrigin(url: URL, seoDomain?: string | null): string {
   if (isLocalHostname(url.hostname)) {
     const port = url.port ? `:${url.port}` : '';
     return `${url.protocol}//localhost${port}`;
   }
-  const apex = apexFromSeoDomain(seoDomain);
-  if (apex) return `https://${apex}`;
+  if (seoDomain) return `https://${publicHostname(seoDomain)}`;
   const host = url.hostname.replace(/^admin\./i, '') || url.hostname;
-  return `https://${host}`;
+  const alias = DEFAULT_PUBLIC_HOST.slice('www.'.length);
+  return `https://${host === alias ? DEFAULT_PUBLIC_HOST : host}`;
 }
 
 /** Cookie Domain attribute for shared preview sessions, or null to omit (localhost). */

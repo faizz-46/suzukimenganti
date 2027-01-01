@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSiteSettings, listActivePromotions, listArticleCategories, listArticles, listModels } from '../lib/repo/public';
-import { isIndexable, sitemapXml } from '../lib/seo';
+import { isIndexable, languageIndexable, sitemapXml } from '../lib/seo';
 import { alternatesFor, langPath, LANGS } from '../lib/i18n';
 import { articlePath, promotionPath, vehiclePath } from '../lib/paths';
 
@@ -20,17 +20,19 @@ export const GET: APIRoute = async ({ url, locals }) => {
     const articles = allArticles.filter(a => a.lang === 'id');
     const liveCategories = categories.filter(c => articles.some(a => a.category?.slug === c.slug));
     const alternates = alternatesFor(allArticles.map(a => ({ ...a, live: true })));
+    // Only languages approved for indexing are listed; the others are noindex and must not be submitted.
+    const approved = LANGS.filter(l => languageIndexable(l, seo));
     entries = [
       ...MULTILINGUAL.flatMap(path => {
         // An article index in a language with no published articles is a thin page: keep it out of the sitemap and hreflang.
-        const langs = path === '/artikel/' ? LANGS.filter(l => l === 'id' || allArticles.some(a => a.lang === l)) : LANGS;
+        const langs = path === '/artikel/' ? approved.filter(l => l === 'id' || allArticles.some(a => a.lang === l)) : approved;
         return langs.map(lang => ({ path: langPath(lang, path), alternates: langs.map(l => ({ lang: l, path: langPath(l, path) })) }));
       }),
       ...STATIC.map((path) => ({ path })),
       ...models.map((m) => ({ path: vehiclePath(m.slug), lastmod: m.updatedAt })),
       ...promotions.map((p) => ({ path: promotionPath(p.slug) })),
       ...liveCategories.map((c) => ({ path: `/artikel/kategori/${c.slug}/` })),
-      ...allArticles.map((a) => ({
+      ...allArticles.filter(a => languageIndexable(a.lang, seo)).map((a) => ({
         path: langPath(a.lang, articlePath(a.slug)), lastmod: a.revisedOn ?? a.publishedOn, alternates: alternates.get(a.id) ?? [],
       })),
     ];

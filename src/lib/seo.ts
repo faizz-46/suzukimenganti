@@ -1,10 +1,26 @@
-import type { Alt, Lang } from './i18n';
+import { isAltLang, type Alt, type AltLang, type Lang } from './i18n';
 
-export type SeoIndexing = { index: boolean; domain?: string };
+/**
+ * `indexLanguages` lists the non-Indonesian languages the owner approved for search (after native review).
+ * Indonesian is always eligible; English and Javanese stay noindex, out of the sitemap and out of hreflang
+ * until they are listed here.
+ */
+export type SeoIndexing = { index: boolean; domain?: string; indexLanguages?: AltLang[] };
 
 export const NOINDEX = 'noindex, nofollow, noarchive';
 
 const privatePath = (path: string) => /^\/(?:admin|api)(?:\/|$)/.test(path);
+
+/** Language of a public path: `/en/…` and `/jv/…` are prefixed, everything else is Indonesian. */
+export function langOfPath(path: string): Lang {
+  const prefix = /^\/([a-z]{2})(?:\/|$)/.exec(path)?.[1];
+  return isAltLang(prefix) ? prefix : 'id';
+}
+
+/** Whether pages in this language may be indexed once site indexing is on. */
+export function languageIndexable(lang: Lang, seo: Pick<SeoIndexing, 'indexLanguages'>): boolean {
+  return lang === 'id' || (Array.isArray(seo.indexLanguages) && seo.indexLanguages.includes(lang));
+}
 
 type JsonLd = Record<string, unknown>;
 
@@ -119,10 +135,12 @@ export function jsonLdDealer(site: {
 
 /**
  * A request may be indexed only when the owner switched indexing on, a canonical https domain is set,
- * the request is on exactly that host, and the path is public. `*.workers.dev` never matches.
+ * the request is on exactly that host, the path is public, and its language is approved.
+ * `*.workers.dev` never matches.
  */
 export function isIndexable(url: URL, seo: SeoIndexing): boolean {
   if (!seo.index || !seo.domain || privatePath(url.pathname)) return false;
+  if (!languageIndexable(langOfPath(url.pathname), seo)) return false;
   let canonical: URL;
   try {
     canonical = new URL(seo.domain);
@@ -148,10 +166,14 @@ export function robotsTxt(url: URL, seo: SeoIndexing): string {
   return `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: ${canonicalUrl('/sitemap.xml', seo)}\n`;
 }
 
-/** hreflang link set for a page's language versions; `x-default` is the Indonesian one. Empty for a single language. */
+/**
+ * hreflang link set for a page's language versions; `x-default` is the Indonesian one. Versions in a language
+ * that is not approved for indexing are left out, and the set is empty when fewer than two remain.
+ */
 export function hreflangLinks(alternates: Alt[], seo: SeoIndexing): { hreflang: string; href: string }[] {
-  if (alternates.length < 2) return [];
-  const links = alternates.flatMap(a => {
+  const eligible = alternates.filter(a => languageIndexable(a.lang, seo));
+  if (eligible.length < 2) return [];
+  const links = eligible.flatMap(a => {
     const href = canonicalUrl(a.path, seo);
     return href ? [{ hreflang: a.lang, href }] : [];
   });
@@ -166,12 +188,13 @@ export function llmsTxt(
   url: URL, seo: SeoIndexing, input: { name: string; pages: { title: string; path: string; lang: Lang }[] },
 ): string {
   if (!isIndexable(url, seo)) return '';
-  const sections = (Object.keys(LLMS_HEADINGS) as Lang[]).flatMap(lang => {
+  const sections = (Object.keys(LLMS_HEADINGS) as Lang[]).filter(lang => languageIndexable(lang, seo)).flatMap(lang => {
     const items = input.pages.filter(p => p.lang === lang && canonicalUrl(p.path, seo))
       .map(p => `- [${p.title}](${canonicalUrl(p.path, seo)})`);
     return items.length ? [`## ${LLMS_HEADINGS[lang]}\n${items.join('\n')}`] : [];
   });
-  return `# ${input.name}\n\n> Dealer Suzuki di Menganti, Gresik. Konten dalam bahasa Indonesia, English, dan Basa Jawa.\n\n${sections.join('\n\n')}\n`;
+  const languages = (Object.keys(LLMS_HEADINGS) as Lang[]).filter(lang => languageIndexable(lang, seo)).map(lang => LLMS_HEADINGS[lang]);
+  return `# ${input.name}\n\n> Dealer Suzuki di Menganti, Gresik. Konten dalam ${languages.join(', ')}.\n\n${sections.join('\n\n')}\n`;
 }
 
 const xml = (value: string) => value.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);

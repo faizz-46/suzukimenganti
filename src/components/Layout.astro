@@ -8,6 +8,7 @@ import { canonicalUrl, hreflangLinks } from '../lib/seo';
 import { OG_LOCALE, UI, langPath, type Alt, type Lang } from '../lib/i18n';
 import { href } from '../lib/paths';
 import { inquiryMessage } from '../lib/domain';
+import { cloudflareBeaconToken } from '../lib/analytics';
 import Inquiry from './Inquiry.astro';
 import Picture from './Picture.astro';
 
@@ -54,6 +55,8 @@ const summary = idHome && seo.description ? seo.description : description;
 const fullTitle = idHome ? seo.title ?? business.displayName : `${title} | ${business.displayName}`;
 const breadcrumbs = [{ label: t.home, path: langPath(lang, '/') }, ...crumbs];
 const pageNav = (link: string) => path === link || (link !== langPath(lang, '/') && path.startsWith(link));
+// Cloudflare Web Analytics runs only when the owner saved a valid beacon token, and never for previews or signed-in admins.
+const beacon = !preview && !Astro.locals.admin ? cloudflareBeaconToken(seo.analytics) : undefined;
 const structured = [...schema];
 if (launch && seo.domain && !excluded && crumbs.length > 0) {
   structured.push({
@@ -89,6 +92,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
   <meta name="twitter:description" content={summary} />
   {ogImage && <meta name="twitter:image" content={ogImage} />}
   {launch && !excluded && structured.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(structured).replace(/</g, '\\u003c')} />}
+  {beacon && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: beacon })}></script>}
 </head>
 <body class="concept concept-a refined website" data-wa={whatsapp} data-general-message={inquiryMessage('general')} data-menu={t.menu} data-close={t.dialogClose} data-copied={t.copied} data-copy-fallback={t.copyFallback}>
   <div class="site-viewport">
@@ -172,7 +176,11 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
   const outbound = document.querySelector<HTMLAnchorElement>('#open-whatsapp');
   const number = document.body.dataset.wa;
   let intent: InquiryIntent = 'general';
-  const emit = (action: string) => window.dispatchEvent(new CustomEvent('suzuki:inquiry', { detail: { action, intent } }));
+  let model: string | undefined;
+  // Interaction signals only (draft_open, copy, whatsapp_open) — not leads. No message text or contact details.
+  const emit = (action: string) => window.dispatchEvent(new CustomEvent('suzuki:inquiry', {
+    detail: { action, intent, model, page: location.pathname },
+  }));
   if (dialog && draft && status) {
     const syncLink = () => {
       if (outbound && number) outbound.href = `https://wa.me/${number}?text=${encodeURIComponent(draft.value)}`;
@@ -182,6 +190,7 @@ if (launch && seo.domain && !excluded && crumbs.length > 0) {
       if (!trigger) return;
       event.preventDefault();
       intent = (trigger.dataset.inquiry || 'general') as InquiryIntent;
+      model = trigger.dataset.model || undefined;
       draft.value = trigger.dataset.message || document.body.dataset.generalMessage || '';
       status.textContent = '';
       syncLink();

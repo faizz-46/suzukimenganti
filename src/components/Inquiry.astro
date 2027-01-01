@@ -4,10 +4,11 @@ import { siteContext } from '../lib/site';
 import { href } from '../lib/paths';
 import { langPath, type Lang } from '../lib/i18n';
 
-interface Props { intent?: InquiryIntent; subject?: string; message?: string | null; class?: string; lang?: Lang; }
-const { intent = 'general', subject = '', message: override, class: classes, lang = 'id' } = Astro.props;
+// `model` is the vehicle slug, exposed as data-model so the `suzuki:inquiry` event can say which car was asked about.
+interface Props { intent?: InquiryIntent; subject?: string; message?: string | null; class?: string; lang?: Lang; model?: string; }
+const { intent = 'general', subject = '', message: override, class: classes, lang = 'id', model } = Astro.props;
 const message = override || inquiryMessage(intent, subject);
 const { whatsapp } = await siteContext(Astro.locals);
 const target = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : href(langPath(lang, '/kontak/'));
 ---
-<a class={classes ?? 'button'} href={target} data-inquiry={intent} data-message={message} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}><slot /></a>
+<a class={classes ?? 'button'} href={target} data-inquiry={intent} data-model={model} data-message={message} target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}><slot /></a>
